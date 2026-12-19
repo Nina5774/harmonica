@@ -234,6 +234,13 @@ function playSequence(str, { bpm = 90, container = null, volume = 0.18, onEnd } 
   playNext();
 }
 
+// מנגן צליל לפי תיאור: רצף ("4+ 5+") או כמה חורים יחד ({ together: ["4+","5+","6+"] })
+function playSound(spec, bpm = 70) {
+  if (typeof spec === "string") return playSequence(spec, { bpm });
+  stopPlayback();
+  spec.together.forEach((n) => playHarmonica(FREQ[n], 1.4, 0.1));
+}
+
 function bindNoteClicks(root) {
   root.querySelectorAll(".notes.clickable .note").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -354,7 +361,7 @@ function bindSoundButtons(list) {
   content.querySelectorAll(".sound-btn").forEach((b) => {
     b.addEventListener("click", () => {
       const s = list[b.dataset.i];
-      playSequence(s.notes, { bpm: s.bpm || 70 });
+      playSound(s.notes, s.bpm || 70);
       b.classList.add("playing");
       setTimeout(() => b.classList.remove("playing"), 1000);
     });
@@ -392,7 +399,7 @@ function renderChoice(step) {
   `;
   if (step.play) {
     document.getElementById("listen-btn").addEventListener("click", () =>
-      playSequence(step.play, { bpm: step.bpm || 90 }));
+      playSound(step.play, step.bpm || 90));
   }
   content.querySelectorAll(".option").forEach((b) => {
     b.addEventListener("click", () => {
