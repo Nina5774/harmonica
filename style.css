@@ -729,3 +729,11 @@ h2 {
   .footer-buttons { width: 100%; }
   .footer-buttons .btn { flex: 1; padding: 14px 12px; }
 }
+
+.blow-text {
+  color: var(--blue-dark);
+}
+
+.draw-text {
+  color: #a560e8;
+}
