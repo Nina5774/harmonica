@@ -432,7 +432,8 @@ function renderTapHole(step) {
     };
     g.addEventListener("click", select);
     g.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
+      // Enter בוחר חור; רווח נשאר לכפתור "בדיקה"
+      if (e.key === "Enter") {
         e.preventDefault();
         select();
       }

@@ -5,23 +5,40 @@
 }
 
 :root {
-  --green: #58cc02;
-  --green-dark: #58a700;
-  --green-light: #d7ffb8;
-  --red: #ff4b4b;
-  --red-dark: #ea2b2b;
-  --red-light: #ffdfe0;
-  --blue: #1cb0f6;
-  --blue-dark: #1899d6;
-  --blue-light: #ddf4ff;
-  --gray: #e5e5e5;
-  --gray-dark: #afafaf;
-  --text: #3c3c3c;
+  /* פלטת פסטל */
+  --green: #a8e6b0;
+  --green-dark: #7cc98a;
+  --green-light: #e6f8e9;
+  --green-text: #2e6b3a;
+  --red: #f7b2b2;
+  --red-dark: #e48f8f;
+  --red-light: #fdeaea;
+  --red-text: #9c3d3d;
+  --blue: #a9d6f5;
+  --blue-dark: #7fb8e0;
+  --blue-light: #e8f4fd;
+  --blue-text: #2d6390;
+  --purple: #d4bff5;
+  --purple-dark: #b59be0;
+  --purple-light: #f3ecfd;
+  --purple-text: #6a45a8;
+  --yellow: #ffe3a3;
+  --yellow-dark: #f0c96b;
+  --yellow-text: #8a6410;
+  --gray: #ece8f0;
+  --gray-dark: #a29cab;
+  --text: #4a4458;
+  --bg: #fdfbf7;
+  --surface: #ffffff;
+}
+
+html {
+  scroll-padding-bottom: 130px;
 }
 
 body {
   font-family: "Rubik", "Segoe UI", Arial, sans-serif;
-  background: #ffffff;
+  background: var(--bg);
   color: var(--text);
   min-height: 100vh;
 }
@@ -51,7 +68,7 @@ body {
 
 h1 {
   font-size: 48px;
-  color: var(--green);
+  color: var(--green-text);
   font-weight: 800;
 }
 
@@ -74,15 +91,16 @@ h2 {
 
 .btn-primary {
   background: var(--green);
-  color: #fff;
+  color: var(--green-text);
   box-shadow: 0 5px 0 var(--green-dark);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #61e002;
+  background: #b5ecbc;
 }
 
 .btn-primary.btn-wrong {
+  color: var(--red-text);
   background: var(--red);
   box-shadow: 0 5px 0 var(--red-dark);
 }
@@ -158,7 +176,7 @@ h2 {
   border-radius: 50%;
   border: none;
   background: var(--blue);
-  color: #fff;
+  color: var(--blue-text);
   font-size: 30px;
   font-weight: 800;
   cursor: pointer;
@@ -167,8 +185,9 @@ h2 {
 }
 
 .lesson-btn.done {
-  background: #ffc800;
-  box-shadow: 0 7px 0 #e5a400;
+  color: var(--yellow-text);
+  background: var(--yellow);
+  box-shadow: 0 7px 0 var(--yellow-dark);
 }
 
 /* השיעור הראשי: הבא בתור */
@@ -176,14 +195,15 @@ h2 {
   width: 110px;
   height: 110px;
   font-size: 40px;
+  color: var(--green-text);
   background: var(--green);
   box-shadow: 0 8px 0 var(--green-dark), 0 0 0 8px var(--green-light);
 }
 
 .start-bubble {
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--gray);
-  color: var(--green);
+  color: var(--green-text);
   font-weight: 800;
   padding: 8px 16px;
   border-radius: 12px;
@@ -211,7 +231,7 @@ h2 {
   left: 0;
   right: 0;
   padding: 16px 20px 20px;
-  background: #fff;
+  background: var(--surface);
   border-top: 2px solid var(--gray);
   display: flex;
   justify-content: center;
@@ -311,30 +331,30 @@ h2 {
 }
 
 .harmonica .body {
-  fill: #c9d1d9;
-  stroke: #8b949e;
+  fill: #dfe6ee;
+  stroke: #b3bfcc;
   stroke-width: 3;
 }
 
 .harmonica .cover {
-  fill: #e6ebf0;
+  fill: #eef2f6;
 }
 
 .harmonica .hole-num {
   font-family: inherit;
   font-size: 16px;
   font-weight: 800;
-  fill: #57606a;
+  fill: #6b7280;
   text-anchor: middle;
 }
 
 .harmonica .hole {
-  fill: #30363d;
+  fill: #5c6370;
   transition: fill 0.15s;
 }
 
 .harmonica .hole.lit {
-  fill: #ffc800;
+  fill: var(--yellow);
 }
 
 .harmonica .hole.right {
@@ -378,7 +398,7 @@ h2 {
   border-radius: 14px;
   border: 2px solid var(--blue);
   background: var(--blue-light);
-  color: var(--blue-dark);
+  color: var(--blue-text);
   box-shadow: 0 4px 0 var(--blue);
   cursor: pointer;
 }
@@ -390,7 +410,7 @@ h2 {
 
 .sound-btn.playing {
   background: var(--blue);
-  color: #fff;
+  color: var(--blue-text);
 }
 
 /* ===== שאלות אמריקאיות ===== */
@@ -408,7 +428,7 @@ h2 {
   padding: 16px;
   border-radius: 16px;
   border: 2px solid var(--gray);
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   box-shadow: 0 4px 0 var(--gray);
   cursor: pointer;
@@ -416,27 +436,27 @@ h2 {
 }
 
 .option:hover {
-  background: #f7f7f7;
+  background: #faf8fc;
 }
 
 .option.selected {
   border-color: var(--blue);
   background: var(--blue-light);
-  color: var(--blue-dark);
+  color: var(--blue-text);
   box-shadow: 0 4px 0 var(--blue);
 }
 
 .option.right {
   border-color: var(--green);
   background: var(--green-light);
-  color: var(--green-dark);
+  color: var(--green-text);
   box-shadow: 0 4px 0 var(--green);
 }
 
 .option.wrong {
   border-color: var(--red);
   background: var(--red-light);
-  color: var(--red-dark);
+  color: var(--red-text);
   box-shadow: 0 4px 0 var(--red);
 }
 
@@ -452,18 +472,18 @@ h2 {
   height: 170px;
   border-radius: 50%;
   border: 6px solid var(--blue);
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
   cursor: pointer;
   font-family: inherit;
   font-size: 22px;
   font-weight: 800;
-  color: var(--blue-dark);
+  color: var(--blue-text);
 }
 
 .breath-circle.draw {
-  border-color: #ce82ff;
-  color: #a560e8;
+  border-color: var(--purple);
+  color: var(--purple-text);
 }
 
 .breath-fill {
@@ -474,7 +494,7 @@ h2 {
 }
 
 .breath-circle.draw .breath-fill {
-  background: #f3e3ff;
+  background: var(--purple-light);
 }
 
 .breath-circle.running .breath-fill {
@@ -483,7 +503,7 @@ h2 {
 
 .breath-circle.finished {
   border-color: var(--green);
-  color: var(--green-dark);
+  color: var(--green-text);
 }
 
 .breath-circle.finished .breath-fill {
@@ -517,7 +537,7 @@ h2 {
   left: 0;
   right: 0;
   border-top: 2px solid var(--gray);
-  background: #fff;
+  background: var(--surface);
   transition: background 0.15s;
 }
 
@@ -560,11 +580,11 @@ h2 {
 }
 
 .lesson-footer.correct .feedback {
-  color: var(--green-dark);
+  color: var(--green-text);
 }
 
 .lesson-footer.wrong .feedback {
-  color: var(--red-dark);
+  color: var(--red-text);
 }
 
 .footer-buttons {
@@ -618,13 +638,13 @@ h2 {
 .note.blow {
   border-color: var(--blue);
   background: var(--blue-light);
-  color: var(--blue-dark);
+  color: var(--blue-text);
 }
 
 .note.draw {
-  border-color: #ce82ff;
-  background: #f3e3ff;
-  color: #a560e8;
+  border-color: var(--purple);
+  background: var(--purple-light);
+  color: var(--purple-text);
 }
 
 .notes.clickable .note {
@@ -637,12 +657,12 @@ h2 {
 
 .note.blow.playing {
   background: var(--blue);
-  color: #fff;
+  color: var(--blue-text);
 }
 
 .note.draw.playing {
-  background: #ce82ff;
-  color: #fff;
+  background: var(--purple);
+  color: var(--purple-text);
 }
 
 .option .notes {
@@ -657,18 +677,18 @@ h2 {
 .play-btn.alt {
   border-color: var(--green);
   background: var(--green-light);
-  color: var(--green-dark);
+  color: var(--green-text);
   box-shadow: 0 4px 0 var(--green);
 }
 
 .play-btn.active {
   background: var(--blue);
-  color: #fff;
+  color: var(--blue-text);
 }
 
 .play-btn.alt.active {
   background: var(--green);
-  color: #fff;
+  color: var(--green-text);
 }
 
 /* ===== מסך סיום ===== */
@@ -700,7 +720,7 @@ h2 {
 }
 
 .stat {
-  border: 2px solid #ffc800;
+  border: 2px solid var(--yellow);
   border-radius: 16px;
   overflow: hidden;
   min-width: 140px;
@@ -708,8 +728,8 @@ h2 {
 
 .stat-label {
   display: block;
-  background: #ffc800;
-  color: #fff;
+  background: var(--yellow);
+  color: var(--yellow-text);
   font-weight: 800;
   padding: 6px;
 }
@@ -718,7 +738,7 @@ h2 {
   display: block;
   font-size: 28px;
   font-weight: 800;
-  color: #e5a400;
+  color: var(--yellow-text);
   padding: 10px;
 }
 
@@ -731,9 +751,15 @@ h2 {
 }
 
 .blow-text {
-  color: var(--blue-dark);
+  color: var(--blue-text);
 }
 
 .draw-text {
-  color: #a560e8;
+  color: var(--purple-text);
+}
+
+.logo-img {
+  width: 140px;
+  height: 140px;
+  animation: bounce 2s ease-in-out infinite;
 }
