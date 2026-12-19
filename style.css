@@ -99,12 +99,6 @@ h2 {
   background: #b5ecbc;
 }
 
-.btn-primary.btn-wrong {
-  color: var(--red-text);
-  background: var(--red);
-  box-shadow: 0 5px 0 var(--red-dark);
-}
-
 .btn:disabled {
   background: var(--gray);
   color: var(--gray-dark);
@@ -357,24 +351,6 @@ h2 {
   fill: var(--yellow);
 }
 
-.harmonica .hole.right {
-  fill: var(--green);
-}
-
-.harmonica .hole.wrong {
-  fill: var(--red);
-}
-
-.harmonica .clickable {
-  cursor: pointer;
-  outline: none;
-}
-
-.harmonica .clickable:hover .hole:not(.lit):not(.right):not(.wrong),
-.harmonica .clickable:focus .hole:not(.lit):not(.right):not(.wrong) {
-  fill: var(--blue);
-}
-
 .harmonica .side-label {
   font-family: inherit;
   font-size: 15px;
@@ -411,53 +387,6 @@ h2 {
 .sound-btn.playing {
   background: var(--blue);
   color: var(--blue-text);
-}
-
-/* ===== שאלות אמריקאיות ===== */
-.options {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.option {
-  font-family: inherit;
-  font-size: 19px;
-  font-weight: 600;
-  padding: 16px;
-  border-radius: 16px;
-  border: 2px solid var(--gray);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 4px 0 var(--gray);
-  cursor: pointer;
-  transition: background 0.1s;
-}
-
-.option:hover {
-  background: #faf8fc;
-}
-
-.option.selected {
-  border-color: var(--blue);
-  background: var(--blue-light);
-  color: var(--blue-text);
-  box-shadow: 0 4px 0 var(--blue);
-}
-
-.option.right {
-  border-color: var(--green);
-  background: var(--green-light);
-  color: var(--green-text);
-  box-shadow: 0 4px 0 var(--green);
-}
-
-.option.wrong {
-  border-color: var(--red);
-  background: var(--red-light);
-  color: var(--red-text);
-  box-shadow: 0 4px 0 var(--red);
 }
 
 /* ===== עיגול הנשימה ===== */
@@ -541,53 +470,12 @@ h2 {
   transition: background 0.15s;
 }
 
-.lesson-footer.correct {
-  background: var(--green-light);
-  border-top-color: var(--green-light);
-}
-
-.lesson-footer.wrong {
-  background: var(--red-light);
-  border-top-color: var(--red-light);
-}
-
 .footer-inner {
   max-width: 900px;
   margin: 0 auto;
   padding: 20px;
   display: flex;
   justify-content: center;
-}
-
-.feedback .explain {
-  margin-top: 4px;
-  font-size: 16px;
-  color: var(--text);
-}
-
-.feedback .correct-answer .notes {
-  justify-content: flex-start;
-  margin-top: 6px;
-}
-
-.feedback {
-  font-size: 18px;
-  line-height: 1.5;
-  text-align: right;
-}
-
-.lesson-footer.correct .feedback {
-  color: var(--green-text);
-}
-
-.lesson-footer.wrong .feedback {
-  color: var(--red-text);
-}
-
-.footer-buttons {
-  display: flex;
-  gap: 12px;
-  margin-inline-start: auto;
 }
 
 /* ===== תווים ===== */
@@ -663,15 +551,6 @@ h2 {
   color: var(--purple-text);
 }
 
-.option .notes {
-  pointer-events: none;
-}
-
-.big-play {
-  font-size: 20px;
-  padding: 14px 28px;
-}
-
 .play-btn.alt {
   border-color: var(--green);
   background: var(--green-light);
@@ -689,7 +568,6 @@ h2 {
   color: var(--green-text);
 }
 
-/* ===== מסך סיום ===== */
 .complete-title {
   font-size: 22px;
   font-weight: 700;
@@ -712,40 +590,10 @@ h2 {
   max-width: 480px;
 }
 
-.stats {
-  display: flex;
-  gap: 16px;
-}
-
-.stat {
-  border: 2px solid var(--yellow);
-  border-radius: 16px;
-  overflow: hidden;
-  min-width: 140px;
-}
-
-.stat-label {
-  display: block;
-  background: var(--yellow);
-  color: var(--yellow-text);
-  font-weight: 800;
-  padding: 6px;
-}
-
-.stat-value {
-  display: block;
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--yellow-text);
-  padding: 10px;
-}
-
 @media (max-width: 500px) {
   h1 { font-size: 38px; }
   .step-title { font-size: 23px; }
   .step-text { font-size: 17px; }
-  .footer-buttons { width: 100%; }
-  .footer-buttons .btn { flex: 1; padding: 14px 12px; }
 }
 
 .blow-text {
@@ -786,8 +634,80 @@ h2 {
   .note-hole { font-size: 19px; }
 }
 
-button:focus-visible,
-.hole-group:focus-visible {
+button:focus-visible {
   outline: 3px solid var(--blue-dark);
   outline-offset: 2px;
+}
+
+/* ===== טיפים ===== */
+.tip-card {
+  width: 100%;
+  background: #fff8e1;
+  border: 2px solid var(--yellow);
+  border-radius: 20px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 5px 0 var(--yellow);
+}
+
+.tip-badge {
+  background: var(--yellow);
+  color: var(--yellow-text);
+  font-weight: 800;
+  font-size: 18px;
+  padding: 6px 18px;
+  border-radius: 999px;
+}
+
+.btn-tips {
+  margin-top: 14px;
+  font-size: 16px;
+  padding: 10px 22px;
+  background: #fff8e1;
+  color: var(--yellow-text);
+  border: 2px solid var(--yellow);
+  box-shadow: 0 4px 0 var(--yellow);
+}
+
+.tips-screen {
+  justify-content: flex-start;
+  gap: 20px;
+  padding-top: 32px;
+  padding-bottom: 40px;
+}
+
+.tips-list {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: right;
+}
+
+.tips-group {
+  background: var(--surface);
+  border: 2px solid var(--gray);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.tips-group h3 {
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+
+.tips-group ul {
+  padding-right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tips-group li {
+  font-size: 17px;
+  line-height: 1.6;
 }

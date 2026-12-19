@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#e6f8e9">
   <title>מפוחית - לומדים לנגן</title>
   <!-- המספר אחרי ?v= מתחלף בכל עדכון כדי שהדפדפן לא ישתמש בגרסה ישנה מהזיכרון -->
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <!-- מסך פתיחה -->
@@ -23,12 +23,20 @@
     <header class="path-header">
       <h2>המסלול שלכם</h2>
       <p id="path-progress" class="path-progress"></p>
+      <button id="tips-btn" class="btn btn-tips">💡 טיפים ועצות</button>
     </header>
     <div id="lesson-path" class="lesson-path"></div>
     <button id="reset-btn" class="link-btn">איפוס ההתקדמות</button>
     <div class="path-footer">
       <button id="main-lesson-btn" class="btn btn-primary btn-wide"></button>
     </div>
+  </main>
+
+  <!-- טיפים ועצות -->
+  <main id="tips-screen" class="screen tips-screen">
+    <h2>💡 טיפים ועצות</h2>
+    <div id="tips-list" class="tips-list"></div>
+    <button id="tips-back-btn" class="btn btn-primary">חזרה למפת השיעורים</button>
   </main>
 
   <!-- מסך שיעור -->
@@ -61,18 +69,19 @@
     </div>
   </main>
 
-  <script src="notes.js?v=18"></script>
-  <script src="lessons/01.js?v=18"></script>
-  <script src="lessons/02.js?v=18"></script>
-  <script src="lessons/03.js?v=18"></script>
-  <script src="lessons/04.js?v=18"></script>
-  <script src="lessons/05.js?v=18"></script>
-  <script src="lessons/06.js?v=18"></script>
-  <script src="lessons/07.js?v=18"></script>
-  <script src="lessons/08.js?v=18"></script>
-  <script src="lessons/09.js?v=18"></script>
-  <script src="lessons/10.js?v=18"></script>
-  <script src="lessons/11.js?v=18"></script>
-  <script src="script.js?v=18"></script>
+  <script src="notes.js?v=19"></script>
+  <script src="tips.js?v=19"></script>
+  <script src="lessons/01.js?v=19"></script>
+  <script src="lessons/02.js?v=19"></script>
+  <script src="lessons/03.js?v=19"></script>
+  <script src="lessons/04.js?v=19"></script>
+  <script src="lessons/05.js?v=19"></script>
+  <script src="lessons/06.js?v=19"></script>
+  <script src="lessons/07.js?v=19"></script>
+  <script src="lessons/08.js?v=19"></script>
+  <script src="lessons/09.js?v=19"></script>
+  <script src="lessons/10.js?v=19"></script>
+  <script src="lessons/11.js?v=19"></script>
+  <script src="script.js?v=19"></script>
 </body>
 </html>

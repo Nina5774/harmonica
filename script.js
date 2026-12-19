@@ -1,5 +1,6 @@
 // ===== ניהול מסכים =====
 const screens = {
+  tips: document.getElementById("tips-screen"),
   welcome: document.getElementById("welcome-screen"),
   lessons: document.getElementById("lessons-screen"),
   lesson: document.getElementById("lesson-screen"),
@@ -324,6 +325,7 @@ function nextStep() {
 
   const render = {
     info: renderInfo,
+    tip: renderTip,
     practice: renderPractice,
     song: renderSong,
   }[step.type];
@@ -357,6 +359,20 @@ function renderInfo(step) {
     ${step.sounds ? soundButtons(step.sounds) : ""}
   `;
   if (step.sounds) bindSoundButtons(step.sounds);
+  setAction("המשך", true, () => {
+    state.completed++;
+    nextStep();
+  });
+}
+
+function renderTip(step) {
+  content.innerHTML = `
+    <div class="tip-card">
+      <div class="tip-badge">💡 טיפ</div>
+      ${step.title ? `<h2 class="step-title">${richText(step.title)}</h2>` : ""}
+      <p class="step-text">${richText(step.text)}</p>
+    </div>
+  `;
   setAction("המשך", true, () => {
     state.completed++;
     nextStep();
@@ -483,6 +499,22 @@ document.getElementById("exit-lesson-btn").addEventListener("click", () => {
 
 document.getElementById("to-map-btn").addEventListener("click", showPath);
 
+// ===== עמוד טיפים ועצות =====
+function renderTips() {
+  document.getElementById("tips-list").innerHTML = TIPS.map((group) => `
+    <section class="tips-group">
+      <h3>${group.title}</h3>
+      <ul>${group.items.map((t) => `<li>${t}</li>`).join("")}</ul>
+    </section>`).join("");
+}
+
+document.getElementById("tips-btn").addEventListener("click", () => {
+  renderTips();
+  showScreen("tips");
+});
+
+document.getElementById("tips-back-btn").addEventListener("click", showPath);
+
 document.getElementById("reset-btn").addEventListener("click", () => {
   if (confirm("למחוק את כל ההתקדמות ולהתחיל מחדש?")) {
     try {
@@ -511,6 +543,8 @@ document.addEventListener("keydown", (e) => {
     target = next.classList.contains("hidden") ? document.getElementById("to-map-btn") : next;
   } else if (screens.lesson.classList.contains("active")) {
     target = actionBtn;
+  } else if (screens.tips.classList.contains("active")) {
+    target = document.getElementById("tips-back-btn");
   }
   if (!target || target.disabled) return;
   e.preventDefault();
