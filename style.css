@@ -1,0 +1,97 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Rubik", "Segoe UI", Arial, sans-serif;
+  background: #ffffff;
+  color: #3c3c3c;
+  min-height: 100vh;
+}
+
+.screen {
+  display: none;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 24px;
+  text-align: center;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.logo {
+  font-size: 96px;
+}
+
+h1 {
+  font-size: 48px;
+  color: #58cc02;
+  font-weight: 800;
+}
+
+h2 {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* כפתור ראשי בסגנון דואלינגו */
+.btn {
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  border: none;
+  border-radius: 16px;
+  padding: 14px 48px;
+  cursor: pointer;
+  transition: transform 0.05s, box-shadow 0.05s;
+}
+
+.btn-primary {
+  background: #58cc02;
+  color: #fff;
+  box-shadow: 0 5px 0 #58a700;
+}
+
+.btn-primary:hover {
+  background: #61e002;
+}
+
+.btn:active,
+.lesson-btn:active {
+  transform: translateY(5px);
+  box-shadow: none;
+}
+
+/* כפתור שיעור עגול */
+.lesson-path {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.lesson-btn {
+  font-family: inherit;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: none;
+  background: #58cc02;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 0 #58a700;
+  transition: transform 0.05s, box-shadow 0.05s;
+}
+
+.lesson-btn:hover {
+  background: #61e002;
+}
