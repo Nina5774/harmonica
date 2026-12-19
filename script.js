@@ -628,3 +628,36 @@ document.getElementById("reset-btn").addEventListener("click", () => {
     renderPath();
   }
 });
+
+// ===== מקלדת =====
+// רווח (או Enter) = הכפתור הראשי של המסך: המשך / בדיקה / הצלחתי
+// מקשי 1-9 בוחרים תשובה בשאלות אמריקאיות
+document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const isSpace = e.code === "Space" || e.key === " ";
+  const isEnter = e.key === "Enter";
+
+  if (screens.lesson.classList.contains("active") && /^[1-9]$/.test(e.key)) {
+    const opt = content.querySelector(`.option[data-i="${Number(e.key) - 1}"]`);
+    if (opt) opt.click();
+    return;
+  }
+  if (!isSpace && !isEnter) return;
+
+  let target = null;
+  if (screens.welcome.classList.contains("active")) {
+    target = document.getElementById("continue-btn");
+  } else if (screens.lessons.classList.contains("active")) {
+    target = document.getElementById("main-lesson-btn");
+  } else if (screens.complete.classList.contains("active")) {
+    const next = document.getElementById("next-lesson-btn");
+    target = next.classList.contains("hidden") ? document.getElementById("to-map-btn") : next;
+  } else if (screens.lesson.classList.contains("active")) {
+    // בתרגול נשימה: אם עוד לא התחלנו, רווח מפעיל את העיגול
+    const circle = document.getElementById("breath-circle");
+    target = actionBtn.disabled && circle ? circle : actionBtn;
+  }
+  if (!target || target.disabled) return;
+  e.preventDefault();
+  target.click();
+});
