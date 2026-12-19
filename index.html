@@ -18,10 +18,54 @@
   <main id="lessons-screen" class="screen">
     <h2>בחרו שיעור</h2>
     <div class="lesson-path">
-      <button id="lesson-1-btn" class="lesson-btn">שיעור 1</button>
+      <div class="lesson-node">
+        <button id="lesson-1-btn" class="lesson-btn">שיעור 1</button>
+        <span class="lesson-caption">הכירו את המפוחית</span>
+      </div>
+      <div class="lesson-node">
+        <button class="lesson-btn locked" disabled>שיעור 2</button>
+        <span class="lesson-caption">בקרוב 🔒</span>
+      </div>
     </div>
   </main>
 
+  <!-- מסך שיעור -->
+  <div id="lesson-screen" class="screen lesson-screen">
+    <header class="lesson-header">
+      <button id="exit-lesson-btn" class="icon-btn" aria-label="יציאה מהשיעור">✕</button>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </header>
+
+    <section id="step-content" class="step-content"></section>
+
+    <footer id="lesson-footer" class="lesson-footer">
+      <div class="footer-inner">
+        <div id="feedback" class="feedback" aria-live="polite"></div>
+        <div class="footer-buttons">
+          <button id="skip-btn" class="btn btn-ghost hidden">אין לי מפוחית כרגע</button>
+          <button id="action-btn" class="btn btn-primary">המשך</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- מסך סיום שיעור -->
+  <main id="complete-screen" class="screen">
+    <div class="logo" aria-hidden="true">🏆</div>
+    <h1>כל הכבוד!</h1>
+    <p class="complete-text">סיימתם את שיעור 1.<br>אם יצא לכם צליל מהמפוחית, כבר ניגנתם בפעם הראשונה!<br>זה בסדר גמור אם הצליל עוד לא נקי, זה יבוא עם הזמן.</p>
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">דיוק</span>
+        <span id="stat-accuracy" class="stat-value">100%</span>
+      </div>
+    </div>
+    <button id="finish-btn" class="btn btn-primary">המשך</button>
+  </main>
+
+  <script src="lessons.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

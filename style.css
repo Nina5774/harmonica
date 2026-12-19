@@ -4,11 +4,30 @@
   padding: 0;
 }
 
+:root {
+  --green: #58cc02;
+  --green-dark: #58a700;
+  --green-light: #d7ffb8;
+  --red: #ff4b4b;
+  --red-dark: #ea2b2b;
+  --red-light: #ffdfe0;
+  --blue: #1cb0f6;
+  --blue-dark: #1899d6;
+  --blue-light: #ddf4ff;
+  --gray: #e5e5e5;
+  --gray-dark: #afafaf;
+  --text: #3c3c3c;
+}
+
 body {
   font-family: "Rubik", "Segoe UI", Arial, sans-serif;
   background: #ffffff;
-  color: #3c3c3c;
+  color: var(--text);
   min-height: 100vh;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .screen {
@@ -32,7 +51,7 @@ body {
 
 h1 {
   font-size: 48px;
-  color: #58cc02;
+  color: var(--green);
   font-weight: 800;
 }
 
@@ -41,40 +60,71 @@ h2 {
   font-weight: 700;
 }
 
-/* כפתור ראשי בסגנון דואלינגו */
+/* ===== כפתורים בסגנון דואלינגו ===== */
 .btn {
   font-family: inherit;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   border: none;
   border-radius: 16px;
-  padding: 14px 48px;
+  padding: 14px 40px;
   cursor: pointer;
-  transition: transform 0.05s, box-shadow 0.05s;
+  transition: transform 0.05s, box-shadow 0.05s, background 0.15s;
 }
 
 .btn-primary {
-  background: #58cc02;
+  background: var(--green);
   color: #fff;
-  box-shadow: 0 5px 0 #58a700;
+  box-shadow: 0 5px 0 var(--green-dark);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: #61e002;
 }
 
-.btn:active,
-.lesson-btn:active {
+.btn-primary.btn-wrong {
+  background: var(--red);
+  box-shadow: 0 5px 0 var(--red-dark);
+}
+
+.btn:disabled {
+  background: var(--gray);
+  color: var(--gray-dark);
+  box-shadow: none;
+  cursor: default;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--gray-dark);
+  border: 2px solid var(--gray);
+  box-shadow: 0 4px 0 var(--gray);
+}
+
+.btn:active:not(:disabled),
+.lesson-btn:active:not(:disabled) {
   transform: translateY(5px);
   box-shadow: none;
 }
 
-/* כפתור שיעור עגול */
+/* ===== מסלול השיעורים ===== */
 .lesson-path {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 28px;
+}
+
+.lesson-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.lesson-caption {
+  font-weight: 700;
+  color: var(--gray-dark);
 }
 
 .lesson-btn {
@@ -83,15 +133,414 @@ h2 {
   height: 120px;
   border-radius: 50%;
   border: none;
-  background: #58cc02;
+  background: var(--green);
   color: #fff;
   font-size: 22px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 8px 0 #58a700;
+  box-shadow: 0 8px 0 var(--green-dark);
   transition: transform 0.05s, box-shadow 0.05s;
 }
 
-.lesson-btn:hover {
+.lesson-btn:hover:not(:disabled) {
   background: #61e002;
+}
+
+.lesson-btn.done {
+  background: #ffc800;
+  box-shadow: 0 8px 0 #e5a400;
+}
+
+.lesson-btn.done::after {
+  content: " ✓";
+}
+
+.lesson-btn.locked {
+  background: var(--gray);
+  color: var(--gray-dark);
+  box-shadow: 0 8px 0 #cecece;
+  cursor: not-allowed;
+}
+
+/* ===== מסך שיעור ===== */
+.lesson-screen {
+  justify-content: flex-start;
+  padding: 0;
+  gap: 0;
+}
+
+.lesson-header {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 20px 8px;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: var(--gray-dark);
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.progress {
+  flex: 1;
+  height: 16px;
+  background: var(--gray);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0;
+  background: var(--green);
+  border-radius: 8px;
+  transition: width 0.4s ease;
+}
+
+.step-content {
+  flex: 1;
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 20px 180px;
+}
+
+.step-content.enter {
+  animation: slide-in 0.3s ease;
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: none; }
+}
+
+.step-title {
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+.step-text {
+  font-size: 19px;
+  line-height: 1.8;
+}
+
+.hint {
+  color: var(--gray-dark);
+  font-size: 15px;
+}
+
+/* ===== ציור המפוחית ===== */
+.harmonica-wrap {
+  width: 100%;
+  max-width: 460px;
+}
+
+.harmonica {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.harmonica .body {
+  fill: #c9d1d9;
+  stroke: #8b949e;
+  stroke-width: 3;
+}
+
+.harmonica .cover {
+  fill: #e6ebf0;
+}
+
+.harmonica .hole-num {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  fill: #57606a;
+  text-anchor: middle;
+}
+
+.harmonica .hole {
+  fill: #30363d;
+  transition: fill 0.15s;
+}
+
+.harmonica .hole.lit {
+  fill: #ffc800;
+}
+
+.harmonica .hole.right {
+  fill: var(--green);
+}
+
+.harmonica .hole.wrong {
+  fill: var(--red);
+}
+
+.harmonica .clickable {
+  cursor: pointer;
+  outline: none;
+}
+
+.harmonica .clickable:hover .hole:not(.lit):not(.right):not(.wrong),
+.harmonica .clickable:focus .hole:not(.lit):not(.right):not(.wrong) {
+  fill: var(--blue);
+}
+
+.harmonica .side-label {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--blue-dark);
+}
+
+/* ===== כפתורי השמעה ===== */
+.sound-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.sound-btn {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 12px 20px;
+  border-radius: 14px;
+  border: 2px solid var(--blue);
+  background: var(--blue-light);
+  color: var(--blue-dark);
+  box-shadow: 0 4px 0 var(--blue);
+  cursor: pointer;
+}
+
+.sound-btn:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.sound-btn.playing {
+  background: var(--blue);
+  color: #fff;
+}
+
+/* ===== שאלות אמריקאיות ===== */
+.options {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.option {
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px solid var(--gray);
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 4px 0 var(--gray);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.option:hover {
+  background: #f7f7f7;
+}
+
+.option.selected {
+  border-color: var(--blue);
+  background: var(--blue-light);
+  color: var(--blue-dark);
+  box-shadow: 0 4px 0 var(--blue);
+}
+
+.option.right {
+  border-color: var(--green);
+  background: var(--green-light);
+  color: var(--green-dark);
+  box-shadow: 0 4px 0 var(--green);
+}
+
+.option.wrong {
+  border-color: var(--red);
+  background: var(--red-light);
+  color: var(--red-dark);
+  box-shadow: 0 4px 0 var(--red);
+}
+
+/* ===== עיגול הנשימה ===== */
+.breath-area {
+  padding: 8px;
+}
+
+.breath-circle {
+  --dur: 3s;
+  position: relative;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 6px solid var(--blue);
+  background: #fff;
+  overflow: hidden;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--blue-dark);
+}
+
+.breath-circle.draw {
+  border-color: #ce82ff;
+  color: #a560e8;
+}
+
+.breath-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0;
+  background: var(--blue-light);
+}
+
+.breath-circle.draw .breath-fill {
+  background: #f3e3ff;
+}
+
+.breath-circle.running .breath-fill {
+  animation: fill-up var(--dur) linear forwards;
+}
+
+.breath-circle.finished {
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.breath-circle.finished .breath-fill {
+  height: 100%;
+  background: var(--green-light);
+}
+
+@keyframes fill-up {
+  from { height: 0; }
+  to { height: 100%; }
+}
+
+.breath-label {
+  position: relative;
+  line-height: 1.4;
+}
+
+.breath-label .count {
+  font-size: 40px;
+}
+
+.breath-label small {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ===== תחתית השיעור ומשוב ===== */
+.lesson-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--gray);
+  background: #fff;
+  transition: background 0.15s;
+}
+
+.lesson-footer.correct {
+  background: var(--green-light);
+  border-top-color: var(--green-light);
+}
+
+.lesson-footer.wrong {
+  background: var(--red-light);
+  border-top-color: var(--red-light);
+}
+
+.footer-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.feedback {
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.lesson-footer.correct .feedback {
+  color: var(--green-dark);
+}
+
+.lesson-footer.wrong .feedback {
+  color: var(--red-dark);
+}
+
+.footer-buttons {
+  display: flex;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+
+/* ===== מסך סיום ===== */
+.complete-text {
+  font-size: 19px;
+  line-height: 1.8;
+  max-width: 480px;
+}
+
+.stats {
+  display: flex;
+  gap: 16px;
+}
+
+.stat {
+  border: 2px solid #ffc800;
+  border-radius: 16px;
+  overflow: hidden;
+  min-width: 140px;
+}
+
+.stat-label {
+  display: block;
+  background: #ffc800;
+  color: #fff;
+  font-weight: 800;
+  padding: 6px;
+}
+
+.stat-value {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  color: #e5a400;
+  padding: 10px;
+}
+
+@media (max-width: 500px) {
+  h1 { font-size: 38px; }
+  .step-title { font-size: 23px; }
+  .step-text { font-size: 17px; }
+  .footer-buttons { width: 100%; }
+  .footer-buttons .btn { flex: 1; padding: 14px 12px; }
 }
