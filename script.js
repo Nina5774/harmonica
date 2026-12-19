@@ -12,11 +12,15 @@ function showScreen(name) {
   window.scrollTo(0, 0);
 }
 
+function getLesson(id) {
+  return LESSONS.find((l) => l.id === id);
+}
+
 // ===== שמירת התקדמות =====
 function getCompleted() {
   try {
     return JSON.parse(localStorage.getItem("completedLessons")) || [];
-  } catch {
+  } catch (e) {
     return [];
   }
 }
@@ -24,12 +28,63 @@ function getCompleted() {
 function markCompleted(id) {
   const done = getCompleted();
   if (!done.includes(id)) done.push(id);
-  localStorage.setItem("completedLessons", JSON.stringify(done));
+  try {
+    localStorage.setItem("completedLessons", JSON.stringify(done));
+  } catch (e) {
+    // מצב גלישה פרטית: ממשיכים בלי לשמור
+  }
 }
 
-function refreshLessonPath() {
-  const btn = document.getElementById("lesson-1-btn");
-  btn.classList.toggle("done", getCompleted().includes(1));
+// השיעור הראשי = השיעור הראשון לפי הסדר שעוד לא הושלם
+function getNextLesson() {
+  const done = getCompleted();
+  return LESSONS.find((l) => !done.includes(l.id)) || null;
+}
+
+// ===== מפת השיעורים =====
+function renderPath() {
+  const done = getCompleted();
+  const next = getNextLesson();
+  const path = document.getElementById("lesson-path");
+  const offsets = [0, -60, -90, -60, 0, 60, 90, 60];
+
+  path.innerHTML = LESSONS.map((l, i) => {
+    const isDone = done.includes(l.id);
+    const isNext = next && next.id === l.id;
+    const cls = isNext ? "current" : isDone ? "done" : "";
+    return `
+      <div class="lesson-node" style="--x:${offsets[i % offsets.length]}px">
+        ${isNext ? '<div class="start-bubble">השיעור הבא</div>' : ""}
+        <button class="lesson-btn ${cls}" data-id="${l.id}" aria-label="שיעור ${l.id}: ${l.title}">
+          ${isDone && !isNext ? "✓" : l.id}
+        </button>
+        <span class="lesson-caption"><b>שיעור ${l.id}</b><br>${l.title}</span>
+      </div>`;
+  }).join("");
+
+  path.querySelectorAll(".lesson-btn").forEach((b) => {
+    b.addEventListener("click", () => startLesson(Number(b.dataset.id)));
+  });
+
+  const doneCount = LESSONS.filter((l) => done.includes(l.id)).length;
+  document.getElementById("path-progress").textContent =
+    `הושלמו ${doneCount} מתוך ${LESSONS.length} שיעורים`;
+
+  const mainBtn = document.getElementById("main-lesson-btn");
+  if (next) {
+    mainBtn.textContent = `${doneCount ? "המשך" : "התחילו"}: שיעור ${next.id} – ${next.title}`;
+    mainBtn.onclick = () => startLesson(next.id);
+  } else {
+    mainBtn.textContent = "סיימתם את כל השיעורים! 🎉 חזרה לשיעור 1";
+    mainBtn.onclick = () => startLesson(LESSONS[0].id);
+  }
+}
+
+function showPath() {
+  renderPath();
+  showScreen("lessons");
+  const current = document.querySelector(".lesson-btn.current");
+  if (current) current.scrollIntoView({ block: "center" });
 }
 
 // ===== צלילים =====
@@ -41,13 +96,14 @@ function ctx() {
 }
 
 // צליל דמוי מפוחית: גל משונן + גל מרובע דרך מסנן, עם רטט קל
-function playHarmonica(freq, duration = 1.2) {
+function playHarmonica(freq, duration = 1.2, volume = 0.18) {
   const ac = ctx();
   const now = ac.currentTime;
   const out = ac.createGain();
+  const release = Math.min(0.12, duration / 3);
   out.gain.setValueAtTime(0, now);
-  out.gain.linearRampToValueAtTime(0.18, now + 0.08);
-  out.gain.setValueAtTime(0.18, now + duration - 0.15);
+  out.gain.linearRampToValueAtTime(volume, now + 0.05);
+  out.gain.setValueAtTime(volume, now + duration - release);
   out.gain.linearRampToValueAtTime(0, now + duration);
 
   const filter = ac.createBiquadFilter();
@@ -102,6 +158,92 @@ const sounds = {
   done: () => beep([660, 880, 1100, 1320], "sine", 0.12),
 };
 
+// ===== תווים =====
+// "6+ 5+:2 | 4-" => [{note:"6+",beats:1}, {note:"5+",beats:2}, {br:true}, {note:"4-",beats:1}]
+function parseNotes(str) {
+  return str.trim().split(/\s+/).map((tok) => {
+    if (tok === "|") return { br: true };
+    const [note, beats] = tok.split(":");
+    return { note, beats: Number(beats) || 1 };
+  });
+}
+
+function isNoteString(str) {
+  return /^(\d{1,2}[+-](:\d)?)(\s+(\d{1,2}[+-](:\d)?|\|))*$/.test(str.trim());
+}
+
+function noteChip(note, beats = 1, index = null) {
+  const hole = note.slice(0, -1);
+  const blow = note.endsWith("+");
+  const idx = index === null ? "" : ` data-idx="${index}"`;
+  return `<span class="note ${blow ? "blow" : "draw"}${beats > 1 ? " long" : ""}"${idx}
+    title="${blow ? "נשיפה" : "שאיפה"} בחור ${hole}">
+    <span class="note-hole">${hole}</span><span class="note-arrow">${blow ? "↑" : "↓"}</span>
+  </span>`;
+}
+
+// רצף תווים; תמיד משמאל לימין, כמו החורים במפוחית
+function notesHTML(str, clickable = true) {
+  const items = parseNotes(str);
+  let idx = 0;
+  let line = "";
+  const lines = [];
+  items.forEach((it) => {
+    if (it.br) {
+      lines.push(line);
+      line = "";
+    } else {
+      line += noteChip(it.note, it.beats, idx++);
+    }
+  });
+  lines.push(line);
+  return `<div class="notes${clickable ? " clickable" : ""}" dir="ltr">
+    ${lines.map((l) => `<div class="notes-line">${l}</div>`).join("")}
+  </div>`;
+}
+
+let playToken = 0;
+function stopPlayback() {
+  playToken++;
+  document.querySelectorAll(".note.playing").forEach((n) => n.classList.remove("playing"));
+  document.querySelectorAll(".play-btn.active").forEach((b) => b.classList.remove("active"));
+}
+
+// מנגן רצף ומדגיש כל תו בזמן שהוא מתנגן
+function playSequence(str, { bpm = 90, container = null, volume = 0.18, onEnd } = {}) {
+  stopPlayback();
+  const token = playToken;
+  const beat = 60 / bpm;
+  const items = parseNotes(str).filter((it) => !it.br);
+  const chips = container ? container.querySelectorAll(".note") : [];
+  let i = 0;
+  const playNext = () => {
+    if (token !== playToken) return;
+    chips.forEach((c) => c.classList.remove("playing"));
+    if (i >= items.length) {
+      if (onEnd) onEnd();
+      return;
+    }
+    const it = items[i];
+    const dur = it.beats * beat;
+    if (FREQ[it.note]) playHarmonica(FREQ[it.note], dur * 0.92, volume);
+    if (chips[i]) chips[i].classList.add("playing");
+    i++;
+    setTimeout(playNext, dur * 1000);
+  };
+  playNext();
+}
+
+function bindNoteClicks(root) {
+  root.querySelectorAll(".notes.clickable .note").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const note = chip.querySelector(".note-hole").textContent +
+        (chip.classList.contains("blow") ? "+" : "-");
+      playHarmonica(FREQ[note], 0.7);
+    });
+  });
+}
+
 // ===== ציור המפוחית =====
 function harmonicaSVG({ highlight = [], clickable = false, labels = false } = {}) {
   const holeW = 30, gap = 8, startX = 20;
@@ -109,9 +251,11 @@ function harmonicaSVG({ highlight = [], clickable = false, labels = false } = {}
   for (let n = 1; n <= 10; n++) {
     const x = startX + (n - 1) * (holeW + gap);
     const lit = highlight.includes(n) ? " lit" : "";
-    const click = clickable ? ` class="hole-group clickable" data-hole="${n}" tabindex="0" role="button" aria-label="חור ${n}"` : ` class="hole-group"`;
+    const attrs = clickable
+      ? ` class="hole-group clickable" data-hole="${n}" tabindex="0" role="button" aria-label="חור ${n}"`
+      : ` class="hole-group" data-hole="${n}"`;
     holes += `
-      <g${click}>
+      <g${attrs}>
         <text x="${x + holeW / 2}" y="40" class="hole-num">${n}</text>
         <rect x="${x}" y="52" width="${holeW}" height="34" rx="6" class="hole${lit}"/>
       </g>`;
@@ -142,7 +286,8 @@ const progressFill = document.getElementById("progress-fill");
 let state = null;
 
 function startLesson(id) {
-  const lesson = LESSONS[id];
+  const lesson = getLesson(id);
+  if (!lesson) return;
   state = {
     id,
     queue: lesson.steps.map((s, i) => ({ ...s, key: i })),
@@ -174,6 +319,7 @@ function resetFooter() {
 
 function nextStep() {
   clearTimeout(state.timer);
+  stopPlayback();
   updateProgress();
   if (state.queue.length === 0) return finishLesson();
 
@@ -187,41 +333,67 @@ function nextStep() {
   void content.offsetWidth; // הפעלה מחדש של האנימציה
   content.classList.add("enter");
 
-  if (step.type === "info") renderInfo(step);
-  else if (step.type === "choice") renderChoice(step);
-  else if (step.type === "tapHole") renderTapHole(step);
-  else if (step.type === "practice") renderPractice(step);
+  const render = {
+    info: renderInfo,
+    choice: renderChoice,
+    tapHole: renderTapHole,
+    practice: renderPractice,
+    song: renderSong,
+  }[step.type];
+  render(step);
+  bindNoteClicks(content);
+}
+
+function soundButtons(list) {
+  return `<div class="sound-row">${list
+    .map((s, i) => `<button class="sound-btn" data-i="${i}">🔊 ${s.label}</button>`)
+    .join("")}</div>`;
+}
+
+function bindSoundButtons(list) {
+  content.querySelectorAll(".sound-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const s = list[b.dataset.i];
+      playSequence(s.notes, { bpm: s.bpm || 70 });
+      b.classList.add("playing");
+      setTimeout(() => b.classList.remove("playing"), 1000);
+    });
+  });
 }
 
 function renderInfo(step) {
   content.innerHTML = `
     <h2 class="step-title">${step.title}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
+    ${step.notes ? notesHTML(step.notes) : ""}
     <p class="step-text">${step.text}</p>
-    ${step.sounds ? `<div class="sound-row">${step.sounds
-      .map((s, i) => `<button class="sound-btn" data-i="${i}">🔊 ${s.label}</button>`)
-      .join("")}</div>` : ""}
+    ${step.sounds ? soundButtons(step.sounds) : ""}
   `;
-  content.querySelectorAll(".sound-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      playHarmonica(step.sounds[b.dataset.i].freq);
-      b.classList.add("playing");
-      setTimeout(() => b.classList.remove("playing"), 1200);
-    });
-  });
+  if (step.sounds) bindSoundButtons(step.sounds);
   setAction("המשך", true, () => {
     state.completed++;
     nextStep();
   });
 }
 
+function optionHTML(o) {
+  return isNoteString(o) ? notesHTML(o, false) : o;
+}
+
 function renderChoice(step) {
   content.innerHTML = `
     <h2 class="step-title">${step.question}</h2>
+    ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
+    ${step.notes ? notesHTML(step.notes) : ""}
+    ${step.play ? `<button class="sound-btn big-play" id="listen-btn">🔊 האזינו</button>` : ""}
     <div class="options">
-      ${step.options.map((o, i) => `<button class="option" data-i="${i}">${o}</button>`).join("")}
+      ${step.options.map((o, i) => `<button class="option" data-i="${i}">${optionHTML(o)}</button>`).join("")}
     </div>
   `;
+  if (step.play) {
+    document.getElementById("listen-btn").addEventListener("click", () =>
+      playSequence(step.play, { bpm: step.bpm || 90 }));
+  }
   content.querySelectorAll(".option").forEach((b) => {
     b.addEventListener("click", () => {
       if (state.checked) return;
@@ -231,14 +403,17 @@ function renderChoice(step) {
       actionBtn.disabled = false;
     });
   });
-  setAction("בדיקה", false, () => checkAnswer(step.options[step.answer]));
+  const correct = step.options[step.answer];
+  setAction("בדיקה", false, () =>
+    checkAnswer(isNoteString(correct) ? notesHTML(correct, false) : correct));
 }
 
 function renderTapHole(step) {
   content.innerHTML = `
     <h2 class="step-title">${step.question}</h2>
+    ${step.notes ? notesHTML(step.notes) : ""}
     ${harmonicaSVG({ clickable: true })}
-    <p class="hint">המספרים פונים למעלה, כמו כשאתם מחזיקים את המפוחית</p>
+    <p class="hint">${step.hint || "המספרים פונים למעלה, כמו כשאתם מחזיקים את המפוחית"}</p>
   `;
   content.querySelectorAll(".hole-group.clickable").forEach((g) => {
     const select = () => {
@@ -250,13 +425,16 @@ function renderTapHole(step) {
     };
     g.addEventListener("click", select);
     g.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        select();
+      }
     });
   });
   setAction("בדיקה", false, () => checkAnswer(`חור ${step.answer}`));
 }
 
-function checkAnswer(correctText) {
+function checkAnswer(correctHTML) {
   const step = state.current;
   const isCorrect = state.selected === step.answer;
   state.checked = true;
@@ -280,17 +458,18 @@ function checkAnswer(correctText) {
     });
   }
 
+  const explain = step.explain ? `<div class="explain">${step.explain}</div>` : "";
   if (isCorrect) {
     sounds.correct();
     footer.classList.add("correct");
-    feedback.innerHTML = `<b>${randomPraise()}</b>`;
+    feedback.innerHTML = `<b>${randomPraise()}</b>${explain}`;
     state.completed++;
   } else {
     sounds.wrong();
     state.mistakes++;
     footer.classList.add("wrong");
     actionBtn.classList.add("btn-wrong");
-    feedback.innerHTML = `<b>לא בדיוק.</b><br>התשובה הנכונה: ${correctText}`;
+    feedback.innerHTML = `<b>לא בדיוק.</b><div class="correct-answer">התשובה הנכונה: ${correctHTML}</div>${explain}`;
     // כמו בדואלינגו: שאלה שטעינו בה חוזרת בסוף השיעור
     state.queue.push(step);
   }
@@ -304,10 +483,11 @@ function randomPraise() {
 
 function renderPractice(step) {
   const verb = step.breath === "blow" ? "נשפו" : "שאפו";
-  const arrow = step.breath === "blow" ? "⬆️" : "⬇️";
+  const arrow = step.breath === "blow" ? "↑" : "↓";
   content.innerHTML = `
     <h2 class="step-title">${step.title}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
+    ${step.notes ? notesHTML(step.notes) : ""}
     <p class="step-text">${step.text}</p>
     <div class="breath-area">
       <button class="breath-circle ${step.breath}" id="breath-circle">
@@ -322,6 +502,7 @@ function renderPractice(step) {
   circle.addEventListener("click", () => {
     if (circle.classList.contains("running")) return;
     circle.classList.remove("finished");
+    void circle.offsetWidth;
     circle.classList.add("running");
     circle.style.setProperty("--dur", step.seconds + "s");
     let left = step.seconds;
@@ -349,6 +530,41 @@ function renderPractice(step) {
   });
 }
 
+// שלב שיר / רצף: האזנה, ונגינה יחד עם הדגשה איטית
+function renderSong(step) {
+  content.innerHTML = `
+    <h2 class="step-title">${step.title}</h2>
+    ${step.text ? `<p class="step-text">${step.text}</p>` : ""}
+    <div id="song-notes">${notesHTML(step.notes)}</div>
+    <div class="sound-row">
+      <button class="sound-btn play-btn" id="listen-btn">🔊 האזינו</button>
+      <button class="sound-btn play-btn alt" id="along-btn">🐢 נגנו איתי לאט</button>
+    </div>
+    <p class="hint">לחצו על תו כדי לשמוע אותו לבד</p>
+  `;
+  const box = document.getElementById("song-notes");
+  const bind = (btnId, opts) => {
+    const btn = document.getElementById(btnId);
+    btn.addEventListener("click", () => {
+      if (btn.classList.contains("active")) return stopPlayback();
+      playSequence(step.notes, {
+        ...opts,
+        container: box,
+        onEnd: () => btn.classList.remove("active"),
+      });
+      btn.classList.add("active");
+    });
+  };
+  bind("listen-btn", { bpm: step.bpm || 100 });
+  bind("along-btn", { bpm: Math.round((step.bpm || 100) / 2), volume: 0.08 });
+
+  skipBtn.classList.remove("hidden");
+  setAction(step.button || "ניגנתי!", true, () => {
+    state.completed++;
+    nextStep();
+  });
+}
+
 function setAction(text, enabled, handler) {
   actionBtn.textContent = text;
   actionBtn.disabled = !enabled;
@@ -362,31 +578,46 @@ skipBtn.addEventListener("click", () => {
 
 function finishLesson() {
   markCompleted(state.id);
+  const lesson = getLesson(state.id);
   const accuracy = state.answered
     ? Math.round(((state.answered - state.mistakes) / state.answered) * 100)
     : 100;
   document.getElementById("stat-accuracy").textContent = accuracy + "%";
+  document.getElementById("complete-title").textContent = `סיימתם את שיעור ${lesson.id}: ${lesson.title}`;
+  document.getElementById("complete-text").innerHTML = lesson.complete || "";
+
+  const idx = LESSONS.indexOf(lesson);
+  const following = LESSONS[idx + 1];
+  const nextBtn = document.getElementById("next-lesson-btn");
+  if (following) {
+    nextBtn.classList.remove("hidden");
+    nextBtn.textContent = `לשיעור ${following.id} ←`;
+    nextBtn.onclick = () => startLesson(following.id);
+  } else {
+    nextBtn.classList.add("hidden");
+  }
   sounds.done();
   showScreen("complete");
 }
 
 // ===== כפתורים =====
-document.getElementById("continue-btn").addEventListener("click", () => {
-  refreshLessonPath();
-  showScreen("lessons");
-});
-
-document.getElementById("lesson-1-btn").addEventListener("click", () => startLesson(1));
+document.getElementById("continue-btn").addEventListener("click", showPath);
 
 document.getElementById("exit-lesson-btn").addEventListener("click", () => {
   if (confirm("לצאת מהשיעור? ההתקדמות בשיעור הזה לא תישמר.")) {
     clearTimeout(state.timer);
-    refreshLessonPath();
-    showScreen("lessons");
+    stopPlayback();
+    showPath();
   }
 });
 
-document.getElementById("finish-btn").addEventListener("click", () => {
-  refreshLessonPath();
-  showScreen("lessons");
+document.getElementById("to-map-btn").addEventListener("click", showPath);
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (confirm("למחוק את כל ההתקדמות ולהתחיל מחדש?")) {
+    try {
+      localStorage.removeItem("completedLessons");
+    } catch (e) {}
+    renderPath();
+  }
 });
