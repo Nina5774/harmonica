@@ -183,6 +183,13 @@ function noteChip(note, beats = 1, index = null) {
   </span>`;
 }
 
+// בטקסט: [[4+]] הופך לכרטיס קטן בתוך השורה
+function richText(text) {
+  if (!text) return "";
+  return text.replace(/\[\[(\d{1,2}[+-])\]\]/g, (m, n) =>
+    `<bdi class="inline-note" dir="ltr">${noteChip(n)}</bdi>`);
+}
+
 // רצף תווים; תמיד משמאל לימין, כמו החורים במפוחית
 function notesHTML(str, clickable = true) {
   const items = parseNotes(str);
@@ -371,10 +378,10 @@ function bindSoundButtons(list) {
 
 function renderInfo(step) {
   content.innerHTML = `
-    <h2 class="step-title">${step.title}</h2>
+    <h2 class="step-title">${richText(step.title)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
     ${step.notes ? notesHTML(step.notes) : ""}
-    <p class="step-text">${step.text}</p>
+    <p class="step-text">${richText(step.text)}</p>
     ${step.sounds ? soundButtons(step.sounds) : ""}
   `;
   if (step.sounds) bindSoundButtons(step.sounds);
@@ -390,7 +397,7 @@ function optionHTML(o) {
 
 function renderChoice(step) {
   content.innerHTML = `
-    <h2 class="step-title">${step.question}</h2>
+    <h2 class="step-title">${richText(step.question)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
     ${step.notes ? notesHTML(step.notes) : ""}
     ${step.play ? `<button class="sound-btn big-play" id="listen-btn">🔊 האזינו</button>` : ""}
@@ -418,7 +425,7 @@ function renderChoice(step) {
 
 function renderTapHole(step) {
   content.innerHTML = `
-    <h2 class="step-title">${step.question}</h2>
+    <h2 class="step-title">${richText(step.question)}</h2>
     ${step.notes ? notesHTML(step.notes) : ""}
     ${harmonicaSVG({ clickable: true })}
     <p class="hint">${step.hint || "המספרים פונים למעלה, כמו כשאתם מחזיקים את המפוחית"}</p>
@@ -467,7 +474,7 @@ function checkAnswer(correctHTML) {
     });
   }
 
-  const explain = step.explain ? `<div class="explain">${step.explain}</div>` : "";
+  const explain = step.explain ? `<div class="explain">${richText(step.explain)}</div>` : "";
   if (isCorrect) {
     sounds.correct();
     footer.classList.add("correct");
@@ -494,10 +501,10 @@ function renderPractice(step) {
   const verb = step.breath === "blow" ? "נשפו" : "שאפו";
   const arrow = step.breath === "blow" ? "↑" : "↓";
   content.innerHTML = `
-    <h2 class="step-title">${step.title}</h2>
+    <h2 class="step-title">${richText(step.title)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
     ${step.notes ? notesHTML(step.notes) : ""}
-    <p class="step-text">${step.text}</p>
+    <p class="step-text">${richText(step.text)}</p>
     <div class="breath-area">
       <button class="breath-circle ${step.breath}" id="breath-circle">
         <span class="breath-fill"></span>
@@ -542,8 +549,8 @@ function renderPractice(step) {
 // שלב שיר / רצף: האזנה, ונגינה יחד עם הדגשה איטית
 function renderSong(step) {
   content.innerHTML = `
-    <h2 class="step-title">${step.title}</h2>
-    ${step.text ? `<p class="step-text">${step.text}</p>` : ""}
+    <h2 class="step-title">${richText(step.title)}</h2>
+    ${step.text ? `<p class="step-text">${richText(step.text)}</p>` : ""}
     <div id="song-notes">${notesHTML(step.notes)}</div>
     <div class="sound-row">
       <button class="sound-btn play-btn" id="listen-btn">🔊 האזינו</button>
@@ -593,7 +600,7 @@ function finishLesson() {
     : 100;
   document.getElementById("stat-accuracy").textContent = accuracy + "%";
   document.getElementById("complete-title").textContent = `סיימתם את שיעור ${lesson.id}: ${lesson.title}`;
-  document.getElementById("complete-text").innerHTML = lesson.complete || "";
+  document.getElementById("complete-text").innerHTML = richText(lesson.complete);
 
   const idx = LESSONS.indexOf(lesson);
   const following = LESSONS[idx + 1];
