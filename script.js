@@ -153,8 +153,6 @@ function beep(freqs, type = "sine", step = 0.1, vol = 0.15) {
 }
 
 const sounds = {
-  correct: () => beep([880, 1320], "sine", 0.1),
-  wrong: () => beep([220, 180], "triangle", 0.15),
   done: () => beep([660, 880, 1100, 1320], "sine", 0.12),
 };
 
@@ -166,10 +164,6 @@ function parseNotes(str) {
     const [note, beats] = tok.split(":");
     return { note, beats: Number(beats) || 1 };
   });
-}
-
-function isNoteString(str) {
-  return /^(\d{1,2}[+-](:\d)?)(\s+(\d{1,2}[+-](:\d)?|\|))*$/.test(str.trim());
 }
 
 function noteChip(note, beats = 1, index = null) {
@@ -260,17 +254,14 @@ function bindNoteClicks(root) {
 }
 
 // ===== ציור המפוחית =====
-function harmonicaSVG({ highlight = [], clickable = false, labels = false } = {}) {
+function harmonicaSVG({ highlight = [], labels = false } = {}) {
   const holeW = 30, gap = 8, startX = 20;
   let holes = "";
   for (let n = 1; n <= 10; n++) {
     const x = startX + (n - 1) * (holeW + gap);
     const lit = highlight.includes(n) ? " lit" : "";
-    const attrs = clickable
-      ? ` class="hole-group clickable" data-hole="${n}" tabindex="0" role="button" aria-label="חור ${n}"`
-      : ` class="hole-group" data-hole="${n}"`;
     holes += `
-      <g${attrs}>
+      <g class="hole-group">
         <text x="${x + holeW / 2}" y="40" class="hole-num">${n}</text>
         <rect x="${x}" y="52" width="${holeW}" height="34" rx="6" class="hole${lit}"/>
       </g>`;
@@ -293,9 +284,6 @@ function harmonicaSVG({ highlight = [], clickable = false, labels = false } = {}
 // ===== מנוע השיעור =====
 const content = document.getElementById("step-content");
 const actionBtn = document.getElementById("action-btn");
-const skipBtn = document.getElementById("skip-btn");
-const footer = document.getElementById("lesson-footer");
-const feedback = document.getElementById("feedback");
 const progressFill = document.getElementById("progress-fill");
 
 let state = null;
@@ -308,11 +296,7 @@ function startLesson(id) {
     queue: lesson.steps.map((s, i) => ({ ...s, key: i })),
     total: lesson.steps.length,
     completed: 0,
-    answered: 0,
-    mistakes: 0,
     current: null,
-    selected: null,
-    checked: false,
     timer: null,
   };
   showScreen("lesson");
@@ -325,13 +309,6 @@ function updateProgress() {
   progressFill.parentElement.setAttribute("aria-valuenow", pct);
 }
 
-function resetFooter() {
-  footer.classList.remove("correct", "wrong");
-  feedback.innerHTML = "";
-  skipBtn.classList.add("hidden");
-  actionBtn.classList.remove("btn-wrong");
-}
-
 function nextStep() {
   clearTimeout(state.timer);
   stopPlayback();
@@ -339,9 +316,6 @@ function nextStep() {
   if (state.queue.length === 0) return finishLesson();
 
   state.current = state.queue.shift();
-  state.selected = null;
-  state.checked = false;
-  resetFooter();
 
   const step = state.current;
   content.classList.remove("enter");
@@ -350,8 +324,6 @@ function nextStep() {
 
   const render = {
     info: renderInfo,
-    choice: renderChoice,
-    tapHole: renderTapHole,
     practice: renderPractice,
     song: renderSong,
   }[step.type];
@@ -391,112 +363,6 @@ function renderInfo(step) {
   });
 }
 
-function optionHTML(o) {
-  return isNoteString(o) ? notesHTML(o, false) : o;
-}
-
-function renderChoice(step) {
-  content.innerHTML = `
-    <h2 class="step-title">${richText(step.question)}</h2>
-    ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
-    ${step.notes ? notesHTML(step.notes) : ""}
-    ${step.play ? `<button class="sound-btn big-play" id="listen-btn">🔊 האזינו</button>` : ""}
-    <div class="options">
-      ${step.options.map((o, i) => `<button class="option" data-i="${i}">${optionHTML(o)}</button>`).join("")}
-    </div>
-  `;
-  if (step.play) {
-    document.getElementById("listen-btn").addEventListener("click", () =>
-      playSound(step.play, step.bpm || 90));
-  }
-  content.querySelectorAll(".option").forEach((b) => {
-    b.addEventListener("click", () => {
-      if (state.checked) return;
-      content.querySelectorAll(".option").forEach((x) => x.classList.remove("selected"));
-      b.classList.add("selected");
-      state.selected = Number(b.dataset.i);
-      actionBtn.disabled = false;
-    });
-  });
-  const correct = step.options[step.answer];
-  setAction("בדיקה", false, () =>
-    checkAnswer(isNoteString(correct) ? notesHTML(correct, false) : correct));
-}
-
-function renderTapHole(step) {
-  content.innerHTML = `
-    <h2 class="step-title">${richText(step.question)}</h2>
-    ${step.notes ? notesHTML(step.notes) : ""}
-    ${harmonicaSVG({ clickable: true })}
-    <p class="hint">${step.hint || "המספרים פונים למעלה, כמו כשאתם מחזיקים את המפוחית"}</p>
-  `;
-  content.querySelectorAll(".hole-group.clickable").forEach((g) => {
-    const select = () => {
-      if (state.checked) return;
-      content.querySelectorAll(".hole").forEach((h) => h.classList.remove("lit"));
-      g.querySelector(".hole").classList.add("lit");
-      state.selected = Number(g.dataset.hole);
-      actionBtn.disabled = false;
-    };
-    g.addEventListener("click", select);
-    g.addEventListener("keydown", (e) => {
-      // Enter בוחר חור; רווח נשאר לכפתור "בדיקה"
-      if (e.key === "Enter") {
-        e.preventDefault();
-        select();
-      }
-    });
-  });
-  setAction("בדיקה", false, () => checkAnswer(`חור ${step.answer}`));
-}
-
-function checkAnswer(correctHTML) {
-  const step = state.current;
-  const isCorrect = state.selected === step.answer;
-  state.checked = true;
-  state.answered++;
-
-  // סימון התשובות על המסך
-  if (step.type === "choice") {
-    content.querySelectorAll(".option").forEach((b) => {
-      const i = Number(b.dataset.i);
-      if (i === step.answer) b.classList.add("right");
-      else if (i === state.selected) b.classList.add("wrong");
-    });
-  }
-  if (step.type === "tapHole") {
-    content.querySelectorAll(".hole-group").forEach((g) => {
-      const n = Number(g.dataset.hole);
-      const hole = g.querySelector(".hole");
-      hole.classList.remove("lit");
-      if (n === step.answer) hole.classList.add("right");
-      else if (n === state.selected) hole.classList.add("wrong");
-    });
-  }
-
-  const explain = step.explain ? `<div class="explain">${richText(step.explain)}</div>` : "";
-  if (isCorrect) {
-    sounds.correct();
-    footer.classList.add("correct");
-    feedback.innerHTML = `<b>${randomPraise()}</b>${explain}`;
-    state.completed++;
-  } else {
-    sounds.wrong();
-    state.mistakes++;
-    footer.classList.add("wrong");
-    actionBtn.classList.add("btn-wrong");
-    feedback.innerHTML = `<b>לא בדיוק.</b><div class="correct-answer">התשובה הנכונה: ${correctHTML}</div>${explain}`;
-    // כמו בדואלינגו: שאלה שטעינו בה חוזרת בסוף השיעור
-    state.queue.push(step);
-  }
-  setAction("המשך", true, nextStep);
-}
-
-function randomPraise() {
-  const words = ["מצוין! 🎉", "נכון! 👏", "כל הכבוד! ⭐", "יפה מאוד! 🎵"];
-  return words[Math.floor(Math.random() * words.length)];
-}
-
 function renderPractice(step) {
   const verb = step.breath === "blow" ? "נשפו" : "שאפו";
   const arrow = step.breath === "blow" ? "↑" : "↓";
@@ -533,14 +399,12 @@ function renderPractice(step) {
         circle.classList.add("finished");
         label.innerHTML = "✓ יופי!<br><small>לחצו שוב לתרגל עוד</small>";
         sounds.done();
-        actionBtn.disabled = false;
       }
     };
     state.timer = setTimeout(tick, 1000);
   });
 
-  skipBtn.classList.remove("hidden");
-  setAction("הצלחתי!", false, () => {
+  setAction("המשך", true, () => {
     state.completed++;
     nextStep();
   });
@@ -574,8 +438,7 @@ function renderSong(step) {
   bind("listen-btn", { bpm: step.bpm || 100 });
   bind("along-btn", { bpm: Math.round((step.bpm || 100) / 2), volume: 0.08 });
 
-  skipBtn.classList.remove("hidden");
-  setAction(step.button || "ניגנתי!", true, () => {
+  setAction("המשך", true, () => {
     state.completed++;
     nextStep();
   });
@@ -587,18 +450,9 @@ function setAction(text, enabled, handler) {
   actionBtn.onclick = handler;
 }
 
-skipBtn.addEventListener("click", () => {
-  state.completed++;
-  nextStep();
-});
-
 function finishLesson() {
   markCompleted(state.id);
   const lesson = getLesson(state.id);
-  const accuracy = state.answered
-    ? Math.round(((state.answered - state.mistakes) / state.answered) * 100)
-    : 100;
-  document.getElementById("stat-accuracy").textContent = accuracy + "%";
   document.getElementById("complete-title").textContent = `סיימתם את שיעור ${lesson.id}: ${lesson.title}`;
   document.getElementById("complete-text").innerHTML = richText(lesson.complete);
 
@@ -639,18 +493,12 @@ document.getElementById("reset-btn").addEventListener("click", () => {
 });
 
 // ===== מקלדת =====
-// רווח (או Enter) = הכפתור הראשי של המסך: המשך / בדיקה / הצלחתי
-// מקשי 1-9 בוחרים תשובה בשאלות אמריקאיות
+// רווח (או Enter) = הכפתור הראשי של המסך (המשך)
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const isSpace = e.code === "Space" || e.key === " ";
   const isEnter = e.key === "Enter";
 
-  if (screens.lesson.classList.contains("active") && /^[1-9]$/.test(e.key)) {
-    const opt = content.querySelector(`.option[data-i="${Number(e.key) - 1}"]`);
-    if (opt) opt.click();
-    return;
-  }
   if (!isSpace && !isEnter) return;
 
   let target = null;
@@ -662,9 +510,7 @@ document.addEventListener("keydown", (e) => {
     const next = document.getElementById("next-lesson-btn");
     target = next.classList.contains("hidden") ? document.getElementById("to-map-btn") : next;
   } else if (screens.lesson.classList.contains("active")) {
-    // בתרגול נשימה: אם עוד לא התחלנו, רווח מפעיל את העיגול
-    const circle = document.getElementById("breath-circle");
-    target = actionBtn.disabled && circle ? circle : actionBtn;
+    target = actionBtn;
   }
   if (!target || target.disabled) return;
   e.preventDefault();
