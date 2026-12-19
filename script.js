@@ -176,7 +176,8 @@ function noteChip(note, beats = 1, index = null) {
   const hole = note.slice(0, -1);
   const blow = note.endsWith("+");
   const idx = index === null ? "" : ` data-idx="${index}"`;
-  return `<span class="note ${blow ? "blow" : "draw"}${beats > 1 ? " long" : ""}"${idx}
+  const width = beats > 1 ? ` style="--beats:${beats}"` : "";
+  return `<span class="note ${blow ? "blow" : "draw"}${beats > 1 ? " long" : ""}"${idx}${width}
     title="${blow ? "נשיפה" : "שאיפה"} בחור ${hole}">
     <span class="note-hole">${hole}</span><span class="note-arrow">${blow ? "↑" : "↓"}</span>
   </span>`;

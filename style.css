@@ -623,8 +623,9 @@ h2 {
   transition: transform 0.1s, background 0.1s;
 }
 
+/* צליל ארוך: הכרטיס מתרחב לפי מספר הפעימות */
 .note.long {
-  min-width: 80px;
+  min-width: calc(44px + (var(--beats, 2) - 1) * 32px);
 }
 
 .note-hole {
