@@ -8,9 +8,9 @@
   <meta name="theme-color" content="#e6f8e9">
   <title>מפוחית - לומדים לנגן</title>
   <!-- המספר אחרי ?v= מתחלף בכל עדכון כדי שהדפדפן לא ישתמש בגרסה ישנה מהזיכרון -->
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
-<body>
+<body data-screen="welcome">
   <!-- מסך פתיחה -->
   <main id="welcome-screen" class="screen active">
     <img class="logo-img" src="icon.svg" alt="" width="140" height="140">
@@ -31,6 +31,21 @@
       <button id="main-lesson-btn" class="btn btn-primary btn-wide"></button>
     </div>
   </main>
+
+  <!-- חלונית בצד המסך: שיר לבחירה -->
+  <aside id="song-panel" class="song-panel" aria-label="שיר לבחירה">
+    <div class="song-panel-head">
+      <h3>🎵 שיר לבחירה</h3>
+      <button id="song-panel-close" class="icon-btn song-panel-close" aria-label="סגירה">✕</button>
+    </div>
+    <p class="song-panel-intro">כתבו שם של שיר, ותקבלו שיעור איך לנגן אותו.</p>
+    <form id="song-form" class="song-form">
+      <input id="song-input" type="search" placeholder="למשל: יום הולדת שמח" autocomplete="off">
+      <button type="submit" class="btn btn-primary">צרו שיעור</button>
+    </form>
+    <div id="song-results" class="song-results"></div>
+  </aside>
+  <button id="song-panel-toggle" class="song-panel-toggle">🎵 שיר לבחירה</button>
 
   <!-- טיפים ועצות -->
   <main id="tips-screen" class="screen tips-screen">
@@ -73,24 +88,25 @@
     </div>
   </main>
 
-  <script src="notes.js?v=26"></script>
-  <script src="tips.js?v=26"></script>
-  <script src="lessons/01-intro.js?v=26"></script>
-  <script src="lessons/02-single-note.js?v=26"></script>
-  <script src="lessons/03-find-holes.js?v=26"></script>
-  <script src="lessons/04-blow-draw.js?v=26"></script>
-  <script src="lessons/05-repeat.js?v=26"></script>
-  <script src="lessons/06-reading.js?v=26"></script>
-  <script src="lessons/07-moving.js?v=26"></script>
-  <script src="lessons/08-breathing.js?v=26"></script>
-  <script src="lessons/09-scale.js?v=26"></script>
-  <script src="lessons/10-yonatan.js?v=26"></script>
-  <script src="lessons/11-ode-to-joy.js?v=26"></script>
-  <script src="lessons/12-twinkle.js?v=26"></script>
-  <script src="lessons/13-upper-holes.js?v=26"></script>
-  <script src="lessons/14-happy-birthday.js?v=26"></script>
-  <script src="mic-help.js?v=26"></script>
-  <script src="recorder.js?v=26"></script>
-  <script src="script.js?v=26"></script>
+  <script src="notes.js?v=27"></script>
+  <script src="tips.js?v=27"></script>
+  <script src="lessons/01-intro.js?v=27"></script>
+  <script src="lessons/02-single-note.js?v=27"></script>
+  <script src="lessons/03-find-holes.js?v=27"></script>
+  <script src="lessons/04-blow-draw.js?v=27"></script>
+  <script src="lessons/05-repeat.js?v=27"></script>
+  <script src="lessons/06-reading.js?v=27"></script>
+  <script src="lessons/07-moving.js?v=27"></script>
+  <script src="lessons/08-breathing.js?v=27"></script>
+  <script src="lessons/09-scale.js?v=27"></script>
+  <script src="lessons/10-yonatan.js?v=27"></script>
+  <script src="lessons/11-ode-to-joy.js?v=27"></script>
+  <script src="lessons/12-twinkle.js?v=27"></script>
+  <script src="lessons/13-upper-holes.js?v=27"></script>
+  <script src="lessons/14-happy-birthday.js?v=27"></script>
+  <script src="songs.js?v=27"></script>
+  <script src="mic-help.js?v=27"></script>
+  <script src="recorder.js?v=27"></script>
+  <script src="script.js?v=27"></script>
 </body>
 </html>

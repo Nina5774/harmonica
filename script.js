@@ -10,6 +10,7 @@ const screens = {
 function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.remove("active"));
   screens[name].classList.add("active");
+  document.body.dataset.screen = name; // חלונית "שיר לבחירה" מוצגת רק במפת השיעורים
   window.scrollTo(0, 0);
 }
 
@@ -308,11 +309,13 @@ const progressFill = document.getElementById("progress-fill");
 
 let state = null;
 
-function startLesson(id) {
-  const lesson = getLesson(id);
+// מקבל מזהה של שיעור, או שיעור מוכן (למשל שיעור שנבנה משיר)
+function startLesson(idOrLesson) {
+  const lesson = typeof idOrLesson === "object" ? idOrLesson : getLesson(idOrLesson);
   if (!lesson) return;
   state = {
-    id,
+    id: lesson.id,
+    lesson,
     queue: lesson.steps.map((s, i) => ({ ...s, key: i })),
     total: lesson.steps.length,
     completed: 0,
@@ -627,24 +630,81 @@ function setAction(text, enabled, handler) {
 }
 
 function finishLesson() {
-  markCompleted(state.id);
-  const lesson = getLesson(state.id);
-  document.getElementById("complete-title").textContent = `סיימתם את שיעור ${lessonNum(lesson)}: ${lesson.title}`;
+  const lesson = state.lesson;
+  const nextBtn = document.getElementById("next-lesson-btn");
   document.getElementById("complete-text").innerHTML = richText(lesson.complete);
 
-  const idx = LESSONS.indexOf(lesson);
-  const following = LESSONS[idx + 1];
-  const nextBtn = document.getElementById("next-lesson-btn");
-  if (following) {
-    nextBtn.classList.remove("hidden");
-    nextBtn.textContent = `לשיעור ${lessonNum(following)} ←`;
-    nextBtn.onclick = () => startLesson(following.id);
-  } else {
+  if (lesson.isSong) {
+    // שיעור משיר לבחירה: לא נספר בהתקדמות של הקורס
+    document.getElementById("complete-title").textContent = `סיימתם את השיר: ${lesson.title}`;
     nextBtn.classList.add("hidden");
+  } else {
+    markCompleted(lesson.id);
+    document.getElementById("complete-title").textContent = `סיימתם את שיעור ${lessonNum(lesson)}: ${lesson.title}`;
+    const following = LESSONS[LESSONS.indexOf(lesson) + 1];
+    if (following) {
+      nextBtn.classList.remove("hidden");
+      nextBtn.textContent = `לשיעור ${lessonNum(following)} ←`;
+      nextBtn.onclick = () => startLesson(following.id);
+    } else {
+      nextBtn.classList.add("hidden");
+    }
   }
   sounds.done();
   showScreen("complete");
 }
+
+// ===== חלונית "שיר לבחירה" =====
+const songPanel = document.getElementById("song-panel");
+const songInput = document.getElementById("song-input");
+const songResults = document.getElementById("song-results");
+
+function songButton(song) {
+  return `<button class="song-choice" data-song="${song.id}">🎵 ${song.title}</button>`;
+}
+
+function showSongResults(html) {
+  songResults.innerHTML = html;
+  songResults.querySelectorAll(".song-choice").forEach((b) => {
+    b.addEventListener("click", () => {
+      songPanel.classList.remove("open");
+      startLesson(buildSongLesson(SONGS.find((x) => x.id === b.dataset.song)));
+    });
+  });
+}
+
+function searchSong() {
+  const query = songInput.value.trim();
+  if (!query) {
+    showSongResults(`<p class="song-msg">כתבו שם של שיר, או בחרו מהרשימה:</p>${SONGS.map(songButton).join("")}`);
+    return;
+  }
+  const found = findSongs(query);
+  if (found.length === 1 || (found.length && normalizeName(query).length > 2 &&
+      found[0].aliases.some((a) => normalizeName(a) === normalizeName(query)))) {
+    songPanel.classList.remove("open");
+    startLesson(buildSongLesson(found[0]));
+  } else if (found.length) {
+    showSongResults(`<p class="song-msg">התכוונתם לאחד מאלה?</p>${found.map(songButton).join("")}`);
+  } else {
+    showSongResults(`<p class="song-msg">לא מצאנו את \"${query.replace(/[<>&"]/g, "")}\" בספרייה.<br>
+      בספרייה יש רק מנגינות בלי זכויות יוצרים. אפשר לבחור אחת מהן:</p>${SONGS.map(songButton).join("")}`);
+  }
+}
+
+document.getElementById("song-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  searchSong();
+});
+
+document.getElementById("song-panel-toggle").addEventListener("click", () => {
+  songPanel.classList.toggle("open");
+  if (songPanel.classList.contains("open")) songInput.focus();
+});
+
+document.getElementById("song-panel-close").addEventListener("click", () => songPanel.classList.remove("open"));
+
+showSongResults(`<p class="song-msg">שירים בספרייה:</p>${SONGS.map(songButton).join("")}`);
 
 // ===== כפתורים =====
 document.getElementById("continue-btn").addEventListener("click", showPath);
@@ -689,6 +749,7 @@ document.getElementById("reset-btn").addEventListener("click", () => {
 // רווח (או Enter) = הכפתור הראשי של המסך (המשך)
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest("input, textarea, #song-panel")) return; // מקלידים בחלונית
   const isSpace = e.code === "Space" || e.key === " ";
   const isEnter = e.key === "Enter";
 

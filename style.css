@@ -858,3 +858,136 @@ button:focus-visible {
   color: var(--blue-text);
   font-weight: 700;
 }
+
+/* ===== חלונית "שיר לבחירה" ===== */
+.song-panel,
+.song-panel-toggle {
+  display: none;
+}
+
+body[data-screen="lessons"] .song-panel-toggle {
+  display: block;
+}
+
+.song-panel {
+  position: fixed;
+  z-index: 20;
+  background: var(--surface);
+  border: 2px solid var(--purple);
+  box-shadow: 0 6px 0 var(--purple);
+  border-radius: 20px;
+  padding: 16px;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.song-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.song-panel-head h3 {
+  font-size: 20px;
+  color: var(--purple-text);
+}
+
+.song-panel-intro {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.song-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.song-form input {
+  font-family: inherit;
+  font-size: 17px;
+  padding: 12px 14px;
+  border: 2px solid var(--gray);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.song-form input:focus {
+  outline: none;
+  border-color: var(--purple-dark);
+}
+
+.song-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.song-msg {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.song-choice {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--purple-light);
+  background: var(--purple-light);
+  color: var(--purple-text);
+  cursor: pointer;
+}
+
+.song-choice:hover {
+  border-color: var(--purple);
+}
+
+/* מסך רחב: החלונית תמיד פתוחה בצד שמאל */
+@media (min-width: 1000px) {
+  body[data-screen="lessons"] .song-panel {
+    display: flex;
+    left: 24px;
+    top: 24px;
+    width: 300px;
+    max-height: calc(100vh - 150px);
+  }
+
+  body[data-screen="lessons"] .song-panel-toggle,
+  .song-panel-close {
+    display: none !important;
+  }
+}
+
+/* מסך צר (טלפון): כפתור שפותח את החלונית */
+@media (max-width: 999px) {
+  .song-panel-toggle {
+    position: fixed;
+    z-index: 15;
+    left: 16px;
+    bottom: 104px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 12px 18px;
+    border-radius: 999px;
+    border: 2px solid var(--purple);
+    background: var(--purple-light);
+    color: var(--purple-text);
+    box-shadow: 0 4px 0 var(--purple);
+    cursor: pointer;
+  }
+
+  body[data-screen="lessons"] .song-panel.open {
+    display: flex;
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    bottom: 100px;
+  }
+}
