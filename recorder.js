@@ -239,7 +239,7 @@ function scorePractice(frames, step) {
   if (pitch < 0.9) {
     const counts = {};
     loud.forEach((f) => {
-      const n = f.freq && nearestNote(f.freq);
+      const n = f.freq && guessNote(f.freq, [target]);
       if (n) counts[n] = (counts[n] || 0) + 1;
     });
     const [heard, count] = Object.entries(counts).sort((x, y) => y[1] - x[1])[0] || [];
@@ -273,14 +273,24 @@ function songGroups(notesStr) {
   return groups;
 }
 
+// איזה חור כנראה נשמע. זיהוי הגובה טועה לפעמים ושומע צליל גבוה באוקטבה
+// (פי 2 בתדר) מהצליל האמיתי, ולכן יש שתי אפשרויות: התדר עצמו, או חצי ממנו.
+// בוחרים את החור הקרוב יותר לחורים שצריך לנגן. למשל בשיעור על חור 4,
+// 988 הרץ הוא כנראה שאיפה בחור 3 (קרוב), ולא בחור 7 (רחוק).
+function guessNote(freq, refNotes) {
+  const options = [nearestNote(freq), nearestNote(freq / 2)].filter(Boolean);
+  if (options.length < 2 || !refNotes || !refNotes.length) return options[0] || null;
+  const dist = (note) => Math.min(...refNotes.map((r) => Math.abs(parseInt(note) - parseInt(r))));
+  return dist(options[1]) < dist(options[0]) ? options[1] : options[0];
+}
+
 // מתרגם דגימה לצליל מתוך השיר (מתקן גם טעות של אוקטבה)
 function labelFrame(f, songNotes) {
   if (!f.freq || f.rms < LOUD_RMS) return null;
   const inSong = nearestNote(f.freq, songNotes);
   if (inSong) return inSong;
-  const any = nearestNote(f.freq);
   const octave = nearestNote(f.freq / 2, songNotes) || nearestNote(f.freq * 2, songNotes);
-  return octave || any;
+  return octave || guessNote(f.freq, songNotes);
 }
 
 // עוקב בזמן אמת אחרי הנגינה, ומסמן כל קבוצה שנוגנה נכון
