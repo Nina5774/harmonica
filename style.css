@@ -991,3 +991,85 @@ body[data-screen="lessons"] .song-panel-toggle {
     bottom: 100px;
   }
 }
+
+/* לשוניות בחלונית השירים */
+.song-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--purple-light);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.song-tab {
+  flex: 1;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--purple-text);
+  cursor: pointer;
+}
+
+.song-tab.active {
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--purple);
+}
+
+.song-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-tab-pane.hidden {
+  display: none;
+}
+
+.song-form textarea {
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+  padding: 10px 12px;
+  border: 2px solid var(--gray);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  resize: vertical;
+  text-align: left;
+}
+
+.song-form textarea:focus {
+  outline: none;
+  border-color: var(--purple-dark);
+}
+
+.custom-msg p {
+  background: var(--red-light);
+  color: var(--red-text);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+.custom-help {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.custom-help summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--purple-text);
+}
+
+.custom-help ul {
+  padding-inline-start: 18px;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

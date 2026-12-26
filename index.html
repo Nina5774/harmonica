@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#e6f8e9">
   <title>מפוחית - לומדים לנגן</title>
   <!-- המספר אחרי ?v= מתחלף בכל עדכון כדי שהדפדפן לא ישתמש בגרסה ישנה מהזיכרון -->
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body data-screen="welcome">
   <!-- מסך פתיחה -->
@@ -38,12 +38,37 @@
       <h3>🎵 שיר לבחירה</h3>
       <button id="song-panel-close" class="icon-btn song-panel-close" aria-label="סגירה">✕</button>
     </div>
-    <p class="song-panel-intro">כתבו שם של שיר, ותקבלו שיעור איך לנגן אותו.</p>
-    <form id="song-form" class="song-form">
-      <input id="song-input" type="search" placeholder="למשל: יום הולדת שמח" autocomplete="off">
-      <button type="submit" class="btn btn-primary">צרו שיעור</button>
-    </form>
-    <div id="song-results" class="song-results"></div>
+    <div class="song-tabs" role="tablist">
+      <button class="song-tab active" data-tab="search" role="tab">לפי שם</button>
+      <button class="song-tab" data-tab="custom" role="tab">יש לי תווים</button>
+    </div>
+    <div id="song-tab-search" class="song-tab-pane">
+      <p class="song-panel-intro">כתבו שם של שיר, ותקבלו שיעור איך לנגן אותו.</p>
+      <form id="song-form" class="song-form">
+        <input id="song-input" type="search" placeholder="למשל: יום הולדת שמח" autocomplete="off">
+        <button type="submit" class="btn btn-primary">צרו שיעור</button>
+      </form>
+      <div id="song-results" class="song-results"></div>
+    </div>
+    <div id="song-tab-custom" class="song-tab-pane hidden">
+      <p class="song-panel-intro">הדביקו או כתבו תווים, ותקבלו שיעור איך לנגן אותם.</p>
+      <form id="custom-form" class="song-form">
+        <input id="custom-title" type="text" placeholder="שם השיר (לא חובה)" autocomplete="off">
+        <textarea id="custom-notes" rows="6" dir="ltr" placeholder="4 4 -4 4 5 -5&#10;דו דו רה דו פה מי&#10;C C D C F E"></textarea>
+        <button type="submit" class="btn btn-primary">צרו שיעור</button>
+      </form>
+      <div id="custom-msg" class="song-msg custom-msg"></div>
+      <details class="custom-help">
+        <summary>איך כותבים תווים?</summary>
+        <ul>
+          <li><b>טאבים של מפוחית:</b> מספר החור. מינוס = שאיפה, בלי מינוס = נשיפה.<br><span dir="ltr">4 -4 5 -5</span> או <span dir="ltr">4+ 4- 5+ 5-</span></li>
+          <li><b>שמות תווים:</b> <span dir="ltr">דו רה מי פה סול לה סי</span> או <span dir="ltr">C D E F G A B</span>. האתר בוחר לבד את החורים במפוחית.</li>
+          <li><b>צליל ארוך:</b> נקודתיים ומספר פעימות, למשל <span dir="ltr">4:2</span> או <span dir="ltr">סול:2</span>.</li>
+          <li><b>שורה חדשה</b> = חלק חדש בשיעור. בלי שורות, האתר מחלק לחלקים של 8 צלילים.</li>
+          <li>האתר מתאים למפוחית בדו (C). דיאזים ובמולים (<span dir="ltr">#, b</span>) אי אפשר לנגן בה בלי טכניקה מתקדמת.</li>
+        </ul>
+      </details>
+    </div>
   </aside>
   <button id="song-panel-toggle" class="song-panel-toggle">🎵 שיר לבחירה</button>
 
@@ -88,25 +113,26 @@
     </div>
   </main>
 
-  <script src="notes.js?v=30"></script>
-  <script src="tips.js?v=30"></script>
-  <script src="lessons/01-intro.js?v=30"></script>
-  <script src="lessons/02-single-note.js?v=30"></script>
-  <script src="lessons/03-find-holes.js?v=30"></script>
-  <script src="lessons/04-blow-draw.js?v=30"></script>
-  <script src="lessons/05-repeat.js?v=30"></script>
-  <script src="lessons/06-reading.js?v=30"></script>
-  <script src="lessons/07-moving.js?v=30"></script>
-  <script src="lessons/08-breathing.js?v=30"></script>
-  <script src="lessons/09-scale.js?v=30"></script>
-  <script src="lessons/10-yonatan.js?v=30"></script>
-  <script src="lessons/11-ode-to-joy.js?v=30"></script>
-  <script src="lessons/12-twinkle.js?v=30"></script>
-  <script src="lessons/13-upper-holes.js?v=30"></script>
-  <script src="lessons/14-happy-birthday.js?v=30"></script>
-  <script src="songs.js?v=30"></script>
-  <script src="mic-help.js?v=30"></script>
-  <script src="recorder.js?v=30"></script>
-  <script src="script.js?v=30"></script>
+  <script src="notes.js?v=31"></script>
+  <script src="tips.js?v=31"></script>
+  <script src="lessons/01-intro.js?v=31"></script>
+  <script src="lessons/02-single-note.js?v=31"></script>
+  <script src="lessons/03-find-holes.js?v=31"></script>
+  <script src="lessons/04-blow-draw.js?v=31"></script>
+  <script src="lessons/05-repeat.js?v=31"></script>
+  <script src="lessons/06-reading.js?v=31"></script>
+  <script src="lessons/07-moving.js?v=31"></script>
+  <script src="lessons/08-breathing.js?v=31"></script>
+  <script src="lessons/09-scale.js?v=31"></script>
+  <script src="lessons/10-yonatan.js?v=31"></script>
+  <script src="lessons/11-ode-to-joy.js?v=31"></script>
+  <script src="lessons/12-twinkle.js?v=31"></script>
+  <script src="lessons/13-upper-holes.js?v=31"></script>
+  <script src="lessons/14-happy-birthday.js?v=31"></script>
+  <script src="songs.js?v=31"></script>
+  <script src="custom-notes.js?v=31"></script>
+  <script src="mic-help.js?v=31"></script>
+  <script src="recorder.js?v=31"></script>
+  <script src="script.js?v=31"></script>
 </body>
 </html>

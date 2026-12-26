@@ -713,6 +713,51 @@ document.getElementById("song-panel-close").addEventListener("click", () => song
 
 showSongResults(`<p class="song-msg">שירים בספרייה:</p>${SONGS.map(songButton).join("")}`);
 
+// לשוניות: לפי שם / יש לי תווים
+document.querySelectorAll(".song-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".song-tab").forEach((t) => t.classList.toggle("active", t === tab));
+    document.getElementById("song-tab-search").classList.toggle("hidden", tab.dataset.tab !== "search");
+    document.getElementById("song-tab-custom").classList.toggle("hidden", tab.dataset.tab !== "custom");
+  });
+});
+
+// שיעור מתווים שכתבו
+const customNotes = document.getElementById("custom-notes");
+const customTitle = document.getElementById("custom-title");
+const customMsg = document.getElementById("custom-msg");
+customNotes.value = localStorage.getItem("harmonica-custom-notes") || "";
+customTitle.value = localStorage.getItem("harmonica-custom-title") || "";
+
+function escapeHTML(str) {
+  return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+document.getElementById("custom-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  localStorage.setItem("harmonica-custom-notes", customNotes.value);
+  localStorage.setItem("harmonica-custom-title", customTitle.value);
+  const r = parseCustomNotes(customNotes.value);
+  const problems = [];
+  if (r.errors.length) problems.push(`לא הבנו את: <bdi dir="ltr">${escapeHTML(r.errors.slice(0, 8).join(" "))}</bdi>. ראו "איך כותבים תווים?" למטה.`);
+  if (r.accidentals.length) problems.push(`אי אפשר לנגן במפוחית בדו את הצלילים <bdi dir="ltr">${escapeHTML(r.accidentals.slice(0, 8).join(" "))}</bdi> (דיאז או במול) בלי טכניקה מתקדמת שנקראת "כיפוף".`);
+  if (r.missing.length) problems.push(`אין במפוחית בדו את הצלילים: ${r.missing.join(", ")}. נסו לכתוב את המנגינה בסולם אחר, או לציין אוקטבה (למשל C5).`);
+  if (!r.total && !problems.length) problems.push("כתבו קודם כמה צלילים.");
+  if (r.total > 200) problems.push("יותר מדי צלילים. אפשר עד 200 צלילים בשיעור אחד.");
+  if (problems.length) {
+    customMsg.innerHTML = problems.map((p) => `<p>⚠️ ${p}</p>`).join("");
+    return;
+  }
+  customMsg.innerHTML = "";
+  songPanel.classList.remove("open");
+  startLesson(buildSongLesson({
+    id: "custom",
+    title: customTitle.value.trim() || "השיר שלי",
+    notes: r.notes,
+    bpm: 100,
+  }));
+});
+
 // ===== כפתורים =====
 document.getElementById("continue-btn").addEventListener("click", showPath);
 
