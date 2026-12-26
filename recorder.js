@@ -20,7 +20,7 @@ const Recorder = {
   // מבקש גישה למיקרופון ומכין אותו (בלי להתחיל לדגום)
   async open() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error("no-mic-support");
+      throw new Error("unsupported");
     }
     const ac = ctx();
     this.stream = await navigator.mediaDevices.getUserMedia({

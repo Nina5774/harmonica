@@ -448,8 +448,8 @@ async function beginRecording() {
   } catch (e) {
     task.phase = "ready";
     content.querySelectorAll(".play-btn").forEach((b) => (b.disabled = false));
-    return showResult(null,
-      "אין גישה למיקרופון. אשרו לדפדפן להשתמש במיקרופון ונסו שוב, או לחצו על \"דילוג\".");
+    const { message, help, title } = micHelp(e);
+    return showResult(null, `${message} אפשר גם ללחוץ על "דילוג".`, help, title);
   }
   if (state.task !== task) return Recorder.close(); // עברנו שלב בינתיים
 
@@ -543,12 +543,17 @@ function finishRecording(task) {
 }
 
 // מציג ציון: מעל 85 בירוק עם "המשך", אחרת באדום עם "נסו שוב"
-function showResult(score, tip) {
+// help: הוראות נוספות שנפתחות בלחיצה (למשל איך מאשרים מיקרופון)
+function showResult(score, tip, help = "", helpTitle = "") {
   const pass = score !== null && score > PASS_SCORE;
   footer.classList.add(pass ? "pass" : "fail");
   resultBox.innerHTML = `
     ${score !== null ? `<div class="score">ציון: ${score}</div>` : ""}
-    <div class="result-tip">${richText(tip)}</div>`;
+    <div class="result-tip">${richText(tip)}</div>
+    ${help ? `<details class="mic-help" open>
+      <summary>${helpTitle}</summary>
+      <div class="mic-help-body">${help}</div>
+    </details>` : ""}`;
   if (pass) {
     sounds.done();
     setAction("המשך", true, () => {
