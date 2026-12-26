@@ -4,6 +4,8 @@
 //   rms     - עוצמה
 //   freq    - גובה הצליל (בהרץ), או 0 אם אין צליל ברור
 //   clarity - כמה הצליל "נקי" (0 עד 1)
+//   bands   - העוצמה בתדר של כל צליל נמוך במפוחית (עד 1000 הרץ),
+//             כדי לזהות אילו חורים נשמעים כשמנגנים כמה חורים יחד
 // זיהוי הגובה: אוטו-קורלציה מנורמלת (שיטת McLeod).
 
 const FRAME_MS = 40;
@@ -28,17 +30,23 @@ const Recorder = {
     });
     this.source = ac.createMediaStreamSource(this.stream);
     this.analyser = ac.createAnalyser();
-    this.analyser.fftSize = 2048;
+    // חלון ארוך כדי להבחין בין צלילים קרובים בספקטרום; לזיהוי הגובה משתמשים רק בסופו
+    this.analyser.fftSize = 8192;
+    this.analyser.smoothingTimeConstant = 0;
     this.source.connect(this.analyser);
     this.buf = new Float32Array(this.analyser.fftSize);
+    this.spectrum = new Float32Array(this.analyser.frequencyBinCount);
   },
 
-  // מתחיל לדגום; onFrame מקבל {rms, freq, clarity}
+  // מתחיל לדגום; onFrame מקבל {rms, freq, clarity, bands}
   start(onFrame) {
     const sr = ctx().sampleRate;
     this.timer = setInterval(() => {
       this.analyser.getFloatTimeDomainData(this.buf);
-      onFrame(detectPitch(this.buf, sr));
+      this.analyser.getFloatFrequencyData(this.spectrum);
+      const frame = detectPitch(this.buf.subarray(this.buf.length - 2048), sr);
+      frame.bands = bandPowers(this.spectrum, sr, this.analyser.fftSize);
+      onFrame(frame);
     }, FRAME_MS);
   },
 
@@ -51,6 +59,22 @@ const Recorder = {
     this.source = null;
   },
 };
+
+// הצלילים שנבדקים בספקטרום: כל הצלילים של המפוחית עד 1000 הרץ.
+// מעל זה מתחילות התדרים הכפולים (הרמוניות) של חורים 4-6, ולכן לא בודקים שם.
+const BAND_NOTES = Object.keys(FREQ).filter((n) => FREQ[n] <= 1000);
+
+function bandPowers(spectrum, sr, fftSize) {
+  const binHz = sr / fftSize;
+  const bands = {};
+  BAND_NOTES.forEach((note) => {
+    const center = Math.round(FREQ[note] / binHz);
+    let max = -Infinity;
+    for (let b = center - 2; b <= center + 2; b++) max = Math.max(max, spectrum[b]);
+    bands[note] = Math.pow(10, max / 10); // מדציבלים לעוצמה
+  });
+  return bands;
+}
 
 function detectPitch(buf, sr) {
   const n = buf.length;
@@ -129,7 +153,61 @@ function practiceTarget(step) {
   if (step.notes && !step.notes.trim().includes(" ")) return step.notes.trim();
   const holes = step.harmonica && step.harmonica.highlight;
   if (holes && holes.length === 1) return holes[0] + (step.breath === "blow" ? "+" : "-");
-  return null; // כמה חורים יחד: בודקים רק שיש צליל יציב
+  return null; // כמה חורים יחד: ראו practiceHoles
+}
+
+// כמה חורים יחד (למשל 4, 5, 6 בנשיפה): רשימת הצלילים שאמורים להישמע
+function practiceHoles(step) {
+  const holes = step.harmonica && step.harmonica.highlight;
+  if (!holes || holes.length < 2) return null;
+  return holes.map((h) => h + (step.breath === "blow" ? "+" : "-"));
+}
+
+// בודק כמה מהזמן נשמעו רק החורים הנכונים, ומה נשמע במקומם
+function scoreChord(loud, expected, duration, holdTip) {
+  const holes = expected.map((n) => Number(n.slice(0, -1)));
+  const minHole = Math.min(...holes), maxHole = Math.max(...holes);
+  const wrongNotes = BAND_NOTES.filter((n) => !expected.some((e) => samePitch(e, n)));
+  const blame = { breath: 0, low: 0, high: 0 };
+  let good = 0;
+
+  loud.forEach((f) => {
+    if (!f.bands) return;
+    const exp = expected.reduce((t, n) => t + f.bands[n], 0);
+    let wrong = 0, worst = null;
+    wrongNotes.forEach((n) => {
+      wrong += f.bands[n];
+      if (!worst || f.bands[n] > f.bands[worst]) worst = n;
+    });
+    if (wrong / (exp + wrong) < 0.25) {
+      good++;
+    } else {
+      const hole = Number(worst.slice(0, -1));
+      blame[hole < minHole ? "low" : hole > maxHole ? "high" : "breath"]++;
+    }
+  });
+
+  const correct = Math.min(1, good / loud.length / 0.85);
+  const score = Math.round(100 * (0.35 * duration + 0.65 * correct));
+  if (score > PASS_SCORE) return { score, tip: "מצוין! צליל ארוך ויציב, מהחורים הנכונים." };
+
+  const tips = [];
+  const holesText = holes.join(", ");
+  if (correct < 0.9) {
+    const main = Object.entries(blame).sort((a, b) => b[1] - a[1])[0][0];
+    const blowWanted = expected[0].endsWith("+");
+    if (main === "breath") {
+      tips.push(blowWanted
+        ? "שמענו <b>שאיפה</b>. כאן צריך <b>לנשוף</b>: להוציא אוויר החוצה."
+        : "שמענו <b>נשיפה</b>. כאן צריך <b>לשאוף</b>: להכניס אוויר פנימה.");
+    } else if (main === "low") {
+      tips.push(`שמענו גם חורים <b>נמוכים</b> מדי (משמאל לחור ${minHole}). השפתיים צריכות להיות על חורים ${holesText}: הזיזו אותן קצת ימינה, לכיוון המספרים הגדולים.`);
+    } else {
+      tips.push(`שמענו גם חורים <b>גבוהים</b> מדי (מימין לחור ${maxHole}). השפתיים צריכות להיות על חורים ${holesText}: הזיזו אותן קצת שמאלה, לכיוון המספרים הקטנים.`);
+    }
+  }
+  if (duration < 0.9) tips.push(holdTip);
+  return { score, tip: tips.join("<br>") };
 }
 
 function scorePractice(frames, step) {
@@ -143,6 +221,8 @@ function scorePractice(frames, step) {
   const target = practiceTarget(step);
 
   if (!target) {
+    const chord = practiceHoles(step);
+    if (chord) return scoreChord(loud, chord, duration, holdTip);
     const score = Math.round(100 * duration);
     return { score, tip: score > PASS_SCORE ? "מצוין! צליל ארוך ויציב." : holdTip };
   }
