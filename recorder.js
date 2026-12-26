@@ -1,0 +1,276 @@
+// ===== הקלטה, זיהוי צלילים וציון =====
+//
+// המיקרופון נדגם כל FRAME_MS מילישניות. לכל דגימה מחשבים:
+//   rms     - עוצמה
+//   freq    - גובה הצליל (בהרץ), או 0 אם אין צליל ברור
+//   clarity - כמה הצליל "נקי" (0 עד 1)
+// זיהוי הגובה: אוטו-קורלציה מנורמלת (שיטת McLeod).
+
+const FRAME_MS = 40;
+const PASS_SCORE = 85; // ציון מעל זה = עוברים
+const LOUD_RMS = 0.015; // עוצמה מינימלית שנחשבת "מנגנים"
+
+const Recorder = {
+  stream: null,
+  source: null,
+  analyser: null,
+  buf: null,
+  timer: null,
+
+  // מבקש גישה למיקרופון ומכין אותו (בלי להתחיל לדגום)
+  async open() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("no-mic-support");
+    }
+    const ac = ctx();
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    this.source = ac.createMediaStreamSource(this.stream);
+    this.analyser = ac.createAnalyser();
+    this.analyser.fftSize = 2048;
+    this.source.connect(this.analyser);
+    this.buf = new Float32Array(this.analyser.fftSize);
+  },
+
+  // מתחיל לדגום; onFrame מקבל {rms, freq, clarity}
+  start(onFrame) {
+    const sr = ctx().sampleRate;
+    this.timer = setInterval(() => {
+      this.analyser.getFloatTimeDomainData(this.buf);
+      onFrame(detectPitch(this.buf, sr));
+    }, FRAME_MS);
+  },
+
+  close() {
+    clearInterval(this.timer);
+    this.timer = null;
+    if (this.source) this.source.disconnect();
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+    this.source = null;
+  },
+};
+
+function detectPitch(buf, sr) {
+  const n = buf.length;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += buf[i] * buf[i];
+  const rms = Math.sqrt(sum / n);
+  if (rms < 0.006) return { rms, freq: 0, clarity: 0 };
+
+  const maxLag = Math.min(Math.ceil(sr / 220), n - 1);
+  const w = n - maxLag;
+  const nsdf = new Float32Array(maxLag + 1);
+  for (let lag = 1; lag <= maxLag; lag++) {
+    let r = 0, m = 0;
+    for (let i = 0; i < w; i++) {
+      const a = buf[i], b = buf[i + lag];
+      r += a * b;
+      m += a * a + b * b;
+    }
+    nsdf[lag] = m > 0 ? (2 * r) / m : 0;
+  }
+
+  // מוצאים את השיאים בכל אזור חיובי, אחרי שהגרף ירד מתחת לאפס פעם ראשונה
+  let lag = 1;
+  while (lag < maxLag && nsdf[lag] > 0) lag++;
+  const peaks = [];
+  while (lag < maxLag) {
+    while (lag < maxLag && nsdf[lag] <= 0) lag++;
+    let best = lag;
+    while (lag < maxLag && nsdf[lag] > 0) {
+      if (nsdf[lag] > nsdf[best]) best = lag;
+      lag++;
+    }
+    if (best < maxLag && nsdf[best] > 0) peaks.push(best);
+  }
+  if (!peaks.length) return { rms, freq: 0, clarity: 0 };
+
+  const top = Math.max(...peaks.map((p) => nsdf[p]));
+  const pick = peaks.find((p) => nsdf[p] >= 0.9 * top);
+  // שיפור הדיוק בעזרת פרבולה סביב השיא
+  const a = nsdf[pick - 1], b = nsdf[pick], c = nsdf[pick + 1] || 0;
+  const shift = (a - c) / (2 * (a - 2 * b + c)) || 0;
+  const freq = sr / (pick + Math.max(-1, Math.min(1, shift)));
+  if (b < 0.75 || freq < 230 || freq > 2300) return { rms, freq: 0, clarity: b };
+  return { rms, freq, clarity: b };
+}
+
+// ===== עזרים לתווים =====
+function cents(f, ref) {
+  return 1200 * Math.log2(f / ref);
+}
+
+// הצליל הכי קרוב מתוך רשימה, אם הוא קרוב מספיק
+function nearestNote(freq, candidates = Object.keys(FREQ), maxCents = 60) {
+  let best = null, bestDist = Infinity;
+  candidates.forEach((note) => {
+    const d = Math.abs(cents(freq, FREQ[note]));
+    if (d < bestDist) {
+      bestDist = d;
+      best = note;
+    }
+  });
+  return bestDist <= maxCents ? best : null;
+}
+
+function samePitch(a, b) {
+  return a && b && Math.abs(cents(FREQ[a], FREQ[b])) < 5;
+}
+
+const NO_SOUND_TIP =
+  "לא שמענו צליל. ודאו שאישרתם לדפדפן להשתמש במיקרופון, והחזיקו את המפוחית קרוב למכשיר.";
+
+// ===== תרגול נשימה: צליל אחד ארוך =====
+
+// איזה צליל מצפים לשמוע: כרטיס יחיד, או חור יחיד מודגש בציור
+function practiceTarget(step) {
+  if (step.notes && !step.notes.trim().includes(" ")) return step.notes.trim();
+  const holes = step.harmonica && step.harmonica.highlight;
+  if (holes && holes.length === 1) return holes[0] + (step.breath === "blow" ? "+" : "-");
+  return null; // כמה חורים יחד: בודקים רק שיש צליל יציב
+}
+
+function scorePractice(frames, step) {
+  const total = frames.length || 1;
+  const loud = frames.filter((f) => f.rms > LOUD_RMS);
+  if (loud.length < total * 0.1) return { score: 0, tip: NO_SOUND_TIP };
+
+  // כמה מהזמן שמענו צליל (75% מהזמן = מלא, בגלל ההתחלה והסוף)
+  const duration = Math.min(1, loud.length / (total * 0.75));
+  const holdTip = "החזיקו את הצליל לאורך כל הזמן, עד שהעיגול מתמלא.";
+  const target = practiceTarget(step);
+
+  if (!target) {
+    const score = Math.round(100 * duration);
+    return { score, tip: score > PASS_SCORE ? "מצוין! צליל ארוך ויציב." : holdTip };
+  }
+
+  const tf = FREQ[target];
+  const good = loud.filter((f) => f.freq &&
+    (Math.abs(cents(f.freq, tf)) < 60 || Math.abs(cents(f.freq, tf * 2)) < 60)).length;
+  const pitch = Math.min(1, good / loud.length / 0.85);
+  const score = Math.round(100 * (0.35 * duration + 0.65 * pitch));
+  if (score > PASS_SCORE) return { score, tip: "מצוין! הצליל נקי ויציב." };
+
+  // הנחיה: מה שמענו במקום הצליל הנכון?
+  const tips = [];
+  if (pitch < 0.9) {
+    const counts = {};
+    loud.forEach((f) => {
+      const n = f.freq && nearestNote(f.freq);
+      if (n) counts[n] = (counts[n] || 0) + 1;
+    });
+    const [heard, count] = Object.entries(counts).sort((x, y) => y[1] - x[1])[0] || [];
+    const blowWanted = target.endsWith("+");
+    if (heard && count > loud.length * 0.4 && !samePitch(heard, target)) {
+      if (heard.slice(0, -1) === target.slice(0, -1)) {
+        tips.push(blowWanted
+          ? "שמענו <b>שאיפה</b>. כאן צריך <b>לנשוף</b>: להוציא אוויר החוצה."
+          : "שמענו <b>נשיפה</b>. כאן צריך <b>לשאוף</b>: להכניס אוויר פנימה.");
+      } else {
+        tips.push(`שמענו [[${heard}]] במקום [[${target}]]. בדקו שהשפתיים על חור ${target.slice(0, -1)}.`);
+      }
+    } else {
+      tips.push("הצליל לא היה נקי. אולי נשמעו כמה חורים יחד: כווצו את השפתיים כמו כששותים מקשית, ונשמו בעדינות.");
+    }
+  }
+  if (duration < 0.9) tips.push(holdTip);
+  return { score, tip: tips.join("<br>") };
+}
+
+// ===== שיר / רצף =====
+
+// מאחדים צלילים זהים צמודים (למשל 6+ 6+) לקבוצה אחת
+function songGroups(notesStr) {
+  const groups = [];
+  parseNotes(notesStr).filter((it) => !it.br).forEach((it, idx) => {
+    const last = groups[groups.length - 1];
+    if (last && samePitch(last.note, it.note)) last.idxs.push(idx);
+    else groups.push({ note: it.note, idxs: [idx] });
+  });
+  return groups;
+}
+
+// מתרגם דגימה לצליל מתוך השיר (מתקן גם טעות של אוקטבה)
+function labelFrame(f, songNotes) {
+  if (!f.freq || f.rms < LOUD_RMS) return null;
+  const inSong = nearestNote(f.freq, songNotes);
+  if (inSong) return inSong;
+  const any = nearestNote(f.freq);
+  const octave = nearestNote(f.freq / 2, songNotes) || nearestNote(f.freq * 2, songNotes);
+  return octave || any;
+}
+
+// עוקב בזמן אמת אחרי הנגינה, ומסמן כל קבוצה שנוגנה נכון
+function createSongTracker(groups) {
+  const songNotes = [...new Set(groups.map((g) => g.note))];
+  const STABLE = 3; // כמה דגימות רצופות (כ-120 מ"ש) כדי להחשיב צליל
+  return {
+    pointer: 0,
+    events: [],
+    run: { label: null, count: 0, emitted: false },
+    heardSomething: false,
+    // מחזיר את הצליל שנשמע עכשיו, ואם התקדמנו בשיר
+    push(f) {
+      const label = labelFrame(f, songNotes);
+      if (f.rms > LOUD_RMS) this.heardSomething = true;
+      const run = this.run;
+      if (label && run.label && samePitch(label, run.label)) run.count++;
+      else this.run = { label, count: 1, emitted: false };
+      let advanced = false;
+      if (this.run.label && this.run.count >= STABLE && !this.run.emitted) {
+        this.run.emitted = true;
+        const last = this.events[this.events.length - 1];
+        if (!samePitch(last, this.run.label)) this.events.push(this.run.label);
+        const g = groups[this.pointer];
+        if (g && samePitch(g.note, this.run.label)) {
+          this.pointer++;
+          advanced = true;
+        }
+      }
+      return { label, advanced };
+    },
+  };
+}
+
+// מרחק עריכה, כשמותר לנגן משהו נוסף לפני ההתחלה ואחרי הסוף
+function alignDistance(expected, heard) {
+  const n = expected.length, m = heard.length;
+  let prev = new Array(m + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    const cur = [i];
+    for (let j = 1; j <= m; j++) {
+      const sub = prev[j - 1] + (samePitch(expected[i - 1], heard[j - 1]) ? 0 : 1);
+      cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, sub));
+    }
+    prev = cur;
+  }
+  return Math.min(...prev);
+}
+
+function scoreSong(tracker, groups) {
+  if (!tracker.heardSomething || !tracker.events.length) {
+    return { score: 0, tip: NO_SOUND_TIP, missed: 0 };
+  }
+  const g = groups.length;
+  // הציון לפי השוואה של כל מה שנוגן לרצף הנכון: צלילים חסרים, שגויים או מיותרים מורידים נקודות
+  // (מה שנוגן לפני ההתחלה הנכונה או אחרי הסוף לא נחשב)
+  const aligned = 1 - alignDistance(groups.map((x) => x.note), tracker.events) / g;
+  const score = Math.max(0, Math.round(100 * aligned));
+  if (score > PASS_SCORE) return { score, tip: "יפה מאוד! ניגנתם את הצלילים בסדר הנכון.", missed: null };
+
+  if (tracker.pointer >= g) {
+    return {
+      score,
+      tip: "הגעתם עד הסוף, אבל בדרך נשמעו צלילים שגויים או מיותרים.<br>נסו שוב לאט יותר, וודאו שהשפתיים על חור אחד בכל פעם.",
+      missed: null,
+    };
+  }
+  const missed = tracker.pointer;
+  const tip =
+    `הגעתם עד הצליל ה-${missed + 1} מתוך ${g}. הצליל שהיה צריך לבוא הוא [[${groups[missed].note}]].<br>` +
+    "נסו שוב לאט יותר. אפשר קודם להאזין, או לנגן יחד עם \"נגנו איתי לאט\".";
+  return { score, tip, missed };
+}

@@ -299,6 +299,7 @@ function startLesson(id) {
     completed: 0,
     current: null,
     timer: null,
+    task: null,
   };
   showScreen("lesson");
   nextStep();
@@ -312,6 +313,7 @@ function updateProgress() {
 
 function nextStep() {
   clearTimeout(state.timer);
+  clearTask();
   stopPlayback();
   updateProgress();
   if (state.queue.length === 0) return finishLesson();
@@ -379,9 +381,170 @@ function renderTip(step) {
   });
 }
 
+// ===== משימות עם הקלטה (תרגול נשימה ושירים) =====
+// מצבים: ready -> countdown -> recording -> scored
+const skipBtn = document.getElementById("skip-btn");
+const footer = document.getElementById("lesson-footer");
+const resultBox = document.getElementById("result");
+
+function clearTask() {
+  Recorder.close();
+  if (state && state.task) state.task.timers.forEach(clearTimeout);
+  if (state) state.task = null;
+  footer.classList.remove("pass", "fail");
+  resultBox.innerHTML = "";
+  skipBtn.classList.add("hidden");
+}
+
+function setupTask(kind, step) {
+  state.task = { kind, step, phase: "ready", timers: [] };
+  skipBtn.classList.remove("hidden");
+  setAction("🎙️ הקליטו", true, beginRecording);
+}
+
+function later(fn, ms) {
+  state.task.timers.push(setTimeout(fn, ms));
+}
+
+function recStatus(html) {
+  const el = document.getElementById("rec-status");
+  if (el) el.innerHTML = html;
+}
+
+function heardHTML(f, label) {
+  if (f.rms < LOUD_RMS) return "🔇 לא שומעים צליל";
+  return label ? `שומעים: <bdi class="inline-note" dir="ltr">${noteChip(label)}</bdi>` : "🎵 שומעים צליל";
+}
+
+async function beginRecording() {
+  const task = state.task;
+  if (!task || task.phase === "countdown" || task.phase === "recording") return;
+  stopPlayback();
+  footer.classList.remove("pass", "fail");
+  resultBox.innerHTML = "";
+  content.querySelectorAll(".note.hit, .note.miss").forEach((n) => n.classList.remove("hit", "miss"));
+  content.querySelectorAll(".play-btn").forEach((b) => (b.disabled = true));
+  task.phase = "countdown";
+  setAction("מכינים את המיקרופון...", false, null);
+
+  try {
+    await Recorder.open();
+  } catch (e) {
+    task.phase = "ready";
+    content.querySelectorAll(".play-btn").forEach((b) => (b.disabled = false));
+    return showResult(null,
+      "אין גישה למיקרופון. אשרו לדפדפן להשתמש במיקרופון ונסו שוב, או לחצו על \"דילוג\".");
+  }
+  if (state.task !== task) return Recorder.close(); // עברנו שלב בינתיים
+
+  // ספירה לאחור: 3, 2, 1
+  let n = 3;
+  const tick = () => {
+    if (n > 0) {
+      recStatus(`<span class="countdown">${n}</span>`);
+      n--;
+      later(tick, 700);
+    } else {
+      startCapture(task);
+    }
+  };
+  tick();
+}
+
+function startCapture(task) {
+  task.phase = "recording";
+  task.frames = [];
+  setAction("⏹️ סיימתי", true, () => finishRecording(task));
+
+  if (task.kind === "practice") {
+    const circle = document.getElementById("breath-circle");
+    circle.classList.remove("finished");
+    void circle.offsetWidth;
+    circle.style.setProperty("--dur", task.step.seconds + "s");
+    circle.classList.add("running");
+    const verb = task.step.breath === "blow" ? "↑ נשפו" : "↓ שאפו";
+    let left = task.step.seconds;
+    const label = circle.querySelector(".breath-label");
+    label.innerHTML = `${verb}...<br><span class="count">${left}</span>`;
+    const tick = () => {
+      left--;
+      if (left > 0) {
+        label.querySelector(".count").textContent = left;
+        later(tick, 1000);
+      } else {
+        finishRecording(task);
+      }
+    };
+    later(tick, 1000);
+    Recorder.start((f) => {
+      task.frames.push(f);
+      recStatus(heardHTML(f, f.freq ? nearestNote(f.freq) : null));
+    });
+  } else {
+    task.groups = songGroups(task.step.notes);
+    task.tracker = createSongTracker(task.groups);
+    const chips = content.querySelectorAll("#song-notes .note");
+    // זמן מקסימלי: פי שניים מהקצב האיטי, ועוד קצת
+    const beats = parseNotes(task.step.notes).reduce((t, it) => t + (it.beats || 0), 0);
+    const slowBeat = 60 / ((task.step.bpm || 100) / 2);
+    later(() => finishRecording(task), Math.min(120, beats * slowBeat * 2 + 6) * 1000);
+    recStatus("🔴 מקליטים... נגנו!");
+    Recorder.start((f) => {
+      const { label, advanced } = task.tracker.push(f);
+      recStatus("🔴 " + heardHTML(f, label));
+      if (advanced) {
+        task.groups[task.tracker.pointer - 1].idxs.forEach((i) => chips[i] && chips[i].classList.add("hit"));
+        if (task.tracker.pointer === task.groups.length) later(() => finishRecording(task), 500);
+      }
+    });
+  }
+}
+
+function finishRecording(task) {
+  if (state.task !== task || task.phase !== "recording") return;
+  task.phase = "scored";
+  Recorder.close();
+  task.timers.forEach(clearTimeout);
+  task.timers = [];
+  content.querySelectorAll(".play-btn").forEach((b) => (b.disabled = false));
+
+  let result;
+  if (task.kind === "practice") {
+    const circle = document.getElementById("breath-circle");
+    circle.classList.remove("running");
+    circle.classList.add("finished");
+    circle.querySelector(".breath-label").innerHTML = "🎙️<br><small>לחצו להקלטה חדשה</small>";
+    result = scorePractice(task.frames, task.step);
+  } else {
+    result = scoreSong(task.tracker, task.groups);
+    if (result.missed !== null) {
+      const chip = content.querySelectorAll("#song-notes .note")[task.groups[result.missed].idxs[0]];
+      if (chip) chip.classList.add("miss");
+    }
+  }
+  recStatus("");
+  showResult(result.score, result.tip);
+}
+
+// מציג ציון: מעל 85 בירוק עם "המשך", אחרת באדום עם "נסו שוב"
+function showResult(score, tip) {
+  const pass = score !== null && score > PASS_SCORE;
+  footer.classList.add(pass ? "pass" : "fail");
+  resultBox.innerHTML = `
+    ${score !== null ? `<div class="score">ציון: ${score}</div>` : ""}
+    <div class="result-tip">${richText(tip)}</div>`;
+  if (pass) {
+    sounds.done();
+    setAction("המשך", true, () => {
+      state.completed++;
+      nextStep();
+    });
+  } else {
+    setAction("נסו שוב", true, beginRecording);
+  }
+}
+
 function renderPractice(step) {
-  const verb = step.breath === "blow" ? "נשפו" : "שאפו";
-  const arrow = step.breath === "blow" ? "↑" : "↓";
   content.innerHTML = `
     <h2 class="step-title">${richText(step.title)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
@@ -390,43 +553,17 @@ function renderPractice(step) {
     <div class="breath-area">
       <button class="breath-circle ${step.breath}" id="breath-circle">
         <span class="breath-fill"></span>
-        <span class="breath-label">התחילו</span>
+        <span class="breath-label">🎙️<br>התחילו</span>
       </button>
     </div>
+    <div id="rec-status" class="rec-status"></div>
+    <p class="hint">נקליט אתכם מנגנים ונבדוק את הצליל</p>
   `;
-  const circle = document.getElementById("breath-circle");
-  const label = circle.querySelector(".breath-label");
-
-  circle.addEventListener("click", () => {
-    if (circle.classList.contains("running")) return;
-    circle.classList.remove("finished");
-    void circle.offsetWidth;
-    circle.classList.add("running");
-    circle.style.setProperty("--dur", step.seconds + "s");
-    let left = step.seconds;
-    label.innerHTML = `${arrow} ${verb}...<br><span class="count">${left}</span>`;
-    const tick = () => {
-      left--;
-      if (left > 0) {
-        label.querySelector(".count").textContent = left;
-        state.timer = setTimeout(tick, 1000);
-      } else {
-        circle.classList.remove("running");
-        circle.classList.add("finished");
-        label.innerHTML = "✓ יופי!<br><small>לחצו שוב לתרגל עוד</small>";
-        sounds.done();
-      }
-    };
-    state.timer = setTimeout(tick, 1000);
-  });
-
-  setAction("המשך", true, () => {
-    state.completed++;
-    nextStep();
-  });
+  document.getElementById("breath-circle").addEventListener("click", beginRecording);
+  setupTask("practice", step);
 }
 
-// שלב שיר / רצף: האזנה, ונגינה יחד עם הדגשה איטית
+// שלב שיר / רצף: האזנה, נגינה יחד עם הדגשה איטית, והקלטה
 function renderSong(step) {
   content.innerHTML = `
     <h2 class="step-title">${richText(step.title)}</h2>
@@ -436,7 +573,8 @@ function renderSong(step) {
       <button class="sound-btn play-btn" id="listen-btn">🔊 האזינו</button>
       <button class="sound-btn play-btn alt" id="along-btn">🐢 נגנו איתי לאט</button>
     </div>
-    <p class="hint">לחצו על תו כדי לשמוע אותו לבד</p>
+    <div id="rec-status" class="rec-status"></div>
+    <p class="hint">כשאתם מוכנים, לחצו על "הקליטו" ונגנו. כל צליל נכון יסומן בירוק.</p>
   `;
   const box = document.getElementById("song-notes");
   const bind = (btnId, opts) => {
@@ -453,12 +591,13 @@ function renderSong(step) {
   };
   bind("listen-btn", { bpm: step.bpm || 100 });
   bind("along-btn", { bpm: Math.round((step.bpm || 100) / 2), volume: 0.08 });
-
-  setAction("המשך", true, () => {
-    state.completed++;
-    nextStep();
-  });
+  setupTask("song", step);
 }
+
+skipBtn.addEventListener("click", () => {
+  state.completed++;
+  nextStep();
+});
 
 function setAction(text, enabled, handler) {
   actionBtn.textContent = text;
@@ -492,6 +631,7 @@ document.getElementById("continue-btn").addEventListener("click", showPath);
 document.getElementById("exit-lesson-btn").addEventListener("click", () => {
   if (confirm("לצאת מהשיעור? ההתקדמות בשיעור הזה לא תישמר.")) {
     clearTimeout(state.timer);
+    clearTask();
     stopPlayback();
     showPath();
   }

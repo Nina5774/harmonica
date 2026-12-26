@@ -285,7 +285,7 @@ h2 {
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  padding: 24px 20px 180px;
+  padding: 24px 20px 260px;
 }
 
 .step-content.enter {
@@ -471,11 +471,90 @@ h2 {
 }
 
 .footer-inner {
-  max-width: 900px;
+  max-width: 600px;
   margin: 0 auto;
-  padding: 20px;
+  padding: 16px 20px 20px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.footer-buttons .btn-primary {
+  flex: 1;
+}
+
+/* ===== ציון אחרי הקלטה ===== */
+.result:empty {
+  display: none;
+}
+
+.lesson-footer.pass {
+  background: var(--green-light);
+  border-top-color: var(--green);
+}
+
+.lesson-footer.fail {
+  background: var(--red-light);
+  border-top-color: var(--red);
+}
+
+.result .score {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.lesson-footer.pass .score {
+  color: var(--green-text);
+}
+
+.lesson-footer.fail .score {
+  color: var(--red-text);
+}
+
+.result-tip {
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.lesson-footer.fail .btn-primary {
+  background: var(--red);
+  color: var(--red-text);
+  box-shadow: 0 5px 0 var(--red-dark);
+}
+
+.rec-status {
+  min-height: 36px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.rec-status .countdown {
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--red-text);
+}
+
+.note.hit {
+  background: var(--green) !important;
+  border-color: var(--green-dark) !important;
+  color: var(--green-text) !important;
+}
+
+.note.miss {
+  background: var(--red) !important;
+  border-color: var(--red-dark) !important;
+  color: var(--red-text) !important;
+}
+
+.play-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* ===== תווים ===== */
