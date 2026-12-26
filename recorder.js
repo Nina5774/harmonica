@@ -263,14 +263,10 @@ function scorePractice(frames, step) {
 // ===== שיר / רצף =====
 
 // מאחדים צלילים זהים צמודים (למשל 6+ 6+) לקבוצה אחת
+// כל צליל בשיר הוא קבוצה נפרדת. גם צליל שחוזר על עצמו (למשל 4 4 4) נספר כמה פעמים,
+// ולכן צריך "לנגן מחדש" כל פעם (הפסקה קטנה או ירידה בעוצמה), ולא להחזיק צליל אחד ארוך.
 function songGroups(notesStr) {
-  const groups = [];
-  parseNotes(notesStr).filter((it) => !it.br).forEach((it, idx) => {
-    const last = groups[groups.length - 1];
-    if (last && samePitch(last.note, it.note)) last.idxs.push(idx);
-    else groups.push({ note: it.note, idxs: [idx] });
-  });
-  return groups;
+  return parseNotes(notesStr).filter((it) => !it.br).map((it, idx) => ({ note: it.note, idxs: [idx] }));
 }
 
 // איזה חור כנראה נשמע. זיהוי הגובה טועה לפעמים ושומע צליל גבוה באוקטבה
@@ -293,31 +289,68 @@ function labelFrame(f, songNotes) {
   return octave || guessNote(f.freq, songNotes);
 }
 
-// עוקב בזמן אמת אחרי הנגינה, ומסמן כל קבוצה שנוגנה נכון
+// עוקב בזמן אמת אחרי הנגינה, ומסמן כל צליל שנוגן נכון.
+// צליל חדש נספר כשהגובה משתנה, או כשאותו גובה מתחיל מחדש:
+// אחרי שקט, או אחרי שהעוצמה ירדה הרבה ועלתה שוב (כמו "הו-הו-הו").
 function createSongTracker(groups) {
   const songNotes = [...new Set(groups.map((g) => g.note))];
   const STABLE = 3; // כמה דגימות רצופות (כ-120 מ"ש) כדי להחשיב צליל
+  const DIP = 0.45; // ירידה מתחת ל-45% מהעוצמה של הצליל = אולי התחלה של צליל חדש
+  const RISE = 2.2; // עלייה פי 2.2 מהנקודה הכי שקטה בירידה = צליל חדש התחיל
   return {
     pointer: 0,
     events: [],
     run: { label: null, count: 0, emitted: false },
     heardSomething: false,
+    fresh: true, // הצליל הבא הוא התחלה חדשה (אחרי שקט או ירידה בעוצמה)
+    peak: 0,
+    dipMin: null,
     // מחזיר את הצליל שנשמע עכשיו, ואם התקדמנו בשיר
     push(f) {
       const label = labelFrame(f, songNotes);
-      if (f.rms > LOUD_RMS) this.heardSomething = true;
+      const loud = f.rms > LOUD_RMS;
+      if (loud) this.heardSomething = true;
+
+      if (!loud) {
+        // שקט: הצליל הבא יהיה חדש
+        this.fresh = true;
+        this.dipMin = null;
+        this.run = { label: null, count: 0, emitted: false };
+        return { label: null, advanced: false };
+      }
+      if (this.run.emitted) {
+        // בתוך צליל שכבר נספר: מחפשים ירידה ועלייה בעוצמה
+        this.peak = Math.max(this.peak, f.rms);
+        if (this.dipMin === null && f.rms < this.peak * DIP) this.dipMin = f.rms;
+        else if (this.dipMin !== null) {
+          this.dipMin = Math.min(this.dipMin, f.rms);
+          if (f.rms > this.dipMin * RISE) {
+            this.fresh = true;
+            this.dipMin = null;
+            this.run = { label: null, count: 0, emitted: false };
+          }
+        }
+      }
+
       const run = this.run;
       if (label && run.label && samePitch(label, run.label)) run.count++;
-      else this.run = { label, count: 1, emitted: false };
+      else if (!(run.emitted && !label)) this.run = { label, count: 1, emitted: false };
+
       let advanced = false;
-      if (this.run.label && this.run.count >= STABLE && !this.run.emitted) {
-        this.run.emitted = true;
+      const r = this.run;
+      if (r.label && r.count >= STABLE && !r.emitted) {
         const last = this.events[this.events.length - 1];
-        if (!samePitch(last, this.run.label)) this.events.push(this.run.label);
-        const g = groups[this.pointer];
-        if (g && samePitch(g.note, this.run.label)) {
-          this.pointer++;
-          advanced = true;
+        if (this.fresh || !samePitch(last, r.label)) {
+          r.emitted = true;
+          this.fresh = false;
+          this.peak = f.rms;
+          this.dipMin = null;
+          this.events.push(r.label);
+          const g = groups[this.pointer];
+          if (g && samePitch(g.note, r.label)) {
+            this.pointer++;
+            advanced = true;
+          }
         }
       }
       return { label, advanced };

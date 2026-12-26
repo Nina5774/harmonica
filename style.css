@@ -588,8 +588,9 @@ h2 {
 }
 
 /* צליל ארוך: הכרטיס מתרחב לפי מספר הפעימות */
+/* צליל ארוך: הכרטיס ארוך לפי מספר הפעימות (2 פעימות = כמעט פי 2) */
 .note.long {
-  min-width: calc(44px + (var(--beats, 2) - 1) * 32px);
+  min-width: calc(44px * var(--beats, 2) + 6px * (var(--beats, 2) - 1));
 }
 
 .note-hole {
@@ -709,7 +710,7 @@ h2 {
 @media (max-width: 500px) {
   .notes-line { gap: 4px; }
   .note { min-width: 38px; height: 50px; }
-  .note.long { min-width: calc(38px + (var(--beats, 2) - 1) * 28px); }
+  .note.long { min-width: calc(38px * var(--beats, 2) + 4px * (var(--beats, 2) - 1)); }
   .note-hole { font-size: 19px; }
 }
 
@@ -821,6 +822,10 @@ button:focus-visible {
 
 .note:has(.note-word) {
   min-width: 58px;
+}
+
+.note.long:has(.note-word) {
+  min-width: calc(58px * var(--beats, 2) + 6px * (var(--beats, 2) - 1));
 }
 
 /* הוראות לאישור המיקרופון */
@@ -1072,4 +1077,9 @@ body[data-screen="lessons"] .song-panel-toggle {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+@media (max-width: 500px) {
+  .note:has(.note-word) { min-width: 50px; }
+  .note.long:has(.note-word) { min-width: calc(50px * var(--beats, 2) + 4px * (var(--beats, 2) - 1)); }
 }
