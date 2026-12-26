@@ -682,9 +682,9 @@ function searchSong() {
   const found = findSongs(query);
   const q = normalizeName(query);
   const exact = found.filter((x) => x.aliases.some((a) => normalizeName(a) === q));
-  if (isNotPlayable(query) && !found.length) {
-    showSongResults(`<p class="song-msg">את השיר הזה עוד אי אפשר ללמוד כאן: יש בו צלילים שאין במפוחית בדו בלי טכניקה מתקדמת שנקראת "כיפוף".<br>
-      אפשר לבחור שיר אחר:</p>${SONGS.map(songButton).join("")}`);
+  const reason = !found.length && unavailableReason(query);
+  if (reason) {
+    showSongResults(`<p class="song-msg">${reason}<br>אפשר לבחור שיר אחר:</p>${SONGS.map(songButton).join("")}`);
     return;
   }
   if (found.length === 1 || exact.length === 1) {

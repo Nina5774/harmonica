@@ -124,14 +124,28 @@ const SONGS = [
     notes: "7+ 7+:0.5 6+:0.5 7+ 8- 8+ 8+:0.5 7+:0.5 8- 9- | 8+:2 9+:2 8+:2 9+:2 | 7+ 7+:0.5 6+:0.5 7+ 8- 8+ 8+:0.5 7+:0.5 8- 9- | 7+:2 6-:2 7+:4",
     bpm: 110,
   },
+  {
+    id: "siman-tov",
+    title: "סימן טוב ומזל טוב (ראש השנה)",
+    aliases: ["סימן טוב ומזל טוב", "סימן טוב", "מזל טוב", "siman tov", "simen tov", "mazal tov", "mazel tov", "ראש השנה", "rosh hashana", "rosh hashanah"],
+    notes: "3+ 4+ 4- 5+:2 5+:2 5+ 5+ | 5-:2 5-:2 5+:4 | 5-:2 5+ 5+ 4- 4- 4+ | 5+:4 | 3+ 4+ 4- 5+:2 5+:2 5+ 5+ | 5-:2 5-:2 5+:4 | 5-:2 5+ 5+ 4- 4- 4+ | 4+:4",
+    bpm: 120,
+  },
 ];
 
-// שירים שביקשו ואין בספרייה: צריך בהם צלילים שאין במפוחית בדו בלי "כיפוף" (טכניקה מתקדמת)
-const SONGS_NOT_PLAYABLE = [
-  ["אחד מי יודע", "echad mi yodea", "ehad mi yodea"],
-  ["סביבון", "סביבון סוב סוב סוב", "sevivon", "sivivon"],
-  ["אליהו הנביא", "eliyahu hanavi"],
-  ["הבה נגילה", "hava nagila"],
+// שירים שביקשו ואין בספרייה, ולמה
+const NOT_PLAYABLE_MSG = 'את השיר הזה עוד אי אפשר ללמוד כאן: יש בו צלילים שאין במפוחית בדו בלי טכניקה מתקדמת שנקראת "כיפוף".';
+const COPYRIGHT_MSG = "השיר הזה נכתב בתקופה החדשה ועדיין מוגן בזכויות יוצרים, ולכן הוא לא בספרייה. בספרייה יש רק מנגינות עממיות וישנות.";
+const SONGS_UNAVAILABLE = [
+  [NOT_PLAYABLE_MSG, ["אחד מי יודע", "echad mi yodea", "ehad mi yodea"]],
+  [NOT_PLAYABLE_MSG, ["סביבון", "סביבון סוב סוב סוב", "sevivon", "sivivon"]],
+  [NOT_PLAYABLE_MSG, ["אליהו הנביא", "eliyahu hanavi"]],
+  [NOT_PLAYABLE_MSG, ["הבה נגילה", "hava nagila"]],
+  [NOT_PLAYABLE_MSG, ["אבינו מלכנו", "avinu malkeinu", "avinu malkenu"]],
+  [COPYRIGHT_MSG, ["סלינו על כתפינו", "סלינו", "saleinu"]],
+  [COPYRIGHT_MSG, ["ביכורים", "בכורים", "הנה ביכורים"]],
+  ["עדיין אין בספרייה שירים לשבועות: שירי שבועות המוכרים נכתבו בתקופה החדשה ועדיין מוגנים בזכויות יוצרים. בספרייה יש רק מנגינות עממיות וישנות.", ["שבועות", "חג שבועות", "shavuot", "shavuos"]],
+  [COPYRIGHT_MSG, ["שנה טובה", "בשנה הבאה", "תפוח בדבש", "shana tova"]],
 ];
 
 // ===== חיפוש =====
@@ -145,12 +159,15 @@ function normalizeName(s) {
     .trim();
 }
 
-function isNotPlayable(query) {
+// אם השיר ידוע ואינו בספרייה: מחזיר הסבר למה
+function unavailableReason(query) {
   const q = normalizeName(query);
-  return q.length > 2 && SONGS_NOT_PLAYABLE.some((names) => names.some((n) => {
+  if (q.length < 3) return null;
+  const hit = SONGS_UNAVAILABLE.find(([, names]) => names.some((n) => {
     const x = normalizeName(n);
     return x === q || x.includes(q) || q.includes(x);
   }));
+  return hit ? hit[0] : null;
 }
 
 // מחזיר את השירים שמתאימים לחיפוש, הטובים ביותר קודם
