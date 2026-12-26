@@ -719,26 +719,48 @@ button:focus-visible {
 }
 
 /* ===== טיפים ===== */
-.tip-card {
+/* תיבות: הסבר (כחול), משימה (סגול), טיפ (צהוב) */
+.card {
+  --card-bg: var(--blue-light);
+  --card-border: var(--blue);
+  --badge-text: var(--blue-text);
   width: 100%;
-  background: #fff8e1;
-  border: 2px solid var(--yellow);
+  background: var(--card-bg);
+  border: 2px solid var(--card-border);
   border-radius: 20px;
-  padding: 24px 20px;
+  padding: 20px 18px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  box-shadow: 0 5px 0 var(--yellow);
+  gap: 18px;
+  box-shadow: 0 5px 0 var(--card-border);
 }
 
-.tip-badge {
-  background: var(--yellow);
-  color: var(--yellow-text);
+.card-task {
+  --card-bg: var(--purple-light);
+  --card-border: var(--purple);
+  --badge-text: var(--purple-text);
+}
+
+.card-tip {
+  --card-bg: #fff8e1;
+  --card-border: var(--yellow);
+  --badge-text: var(--yellow-text);
+}
+
+.card-badge {
+  background: var(--card-border);
+  color: var(--badge-text);
   font-weight: 800;
   font-size: 18px;
   padding: 6px 18px;
   border-radius: 999px;
+}
+
+.card .harmonica-wrap {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 4px 6px;
 }
 
 .btn-tips {

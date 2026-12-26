@@ -282,6 +282,12 @@ function harmonicaSVG({ highlight = [], labels = false } = {}) {
     </div>`;
 }
 
+// ===== תיבות: הסבר / משימה / טיפ =====
+function card(kind, inner) {
+  const badge = { info: "📖 הסבר", task: "🎯 משימה", tip: "💡 טיפ" }[kind];
+  return `<div class="card card-${kind}"><div class="card-badge">${badge}</div>${inner}</div>`;
+}
+
 // ===== מנוע השיעור =====
 const content = document.getElementById("step-content");
 const actionBtn = document.getElementById("action-btn");
@@ -353,13 +359,13 @@ function bindSoundButtons(list) {
 }
 
 function renderInfo(step) {
-  content.innerHTML = `
+  content.innerHTML = card("info", `
     <h2 class="step-title">${richText(step.title)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
     ${step.notes ? notesHTML(step.notes) : ""}
     <p class="step-text">${richText(step.text)}</p>
     ${step.sounds ? soundButtons(step.sounds) : ""}
-  `;
+  `);
   if (step.sounds) bindSoundButtons(step.sounds);
   setAction("המשך", true, () => {
     state.completed++;
@@ -368,13 +374,10 @@ function renderInfo(step) {
 }
 
 function renderTip(step) {
-  content.innerHTML = `
-    <div class="tip-card">
-      <div class="tip-badge">💡 טיפ</div>
-      ${step.title ? `<h2 class="step-title">${richText(step.title)}</h2>` : ""}
-      <p class="step-text">${richText(step.text)}</p>
-    </div>
-  `;
+  content.innerHTML = card("tip", `
+    ${step.title ? `<h2 class="step-title">${richText(step.title)}</h2>` : ""}
+    <p class="step-text">${richText(step.text)}</p>
+  `);
   setAction("המשך", true, () => {
     state.completed++;
     nextStep();
@@ -545,7 +548,7 @@ function showResult(score, tip) {
 }
 
 function renderPractice(step) {
-  content.innerHTML = `
+  content.innerHTML = card("task", `
     <h2 class="step-title">${richText(step.title)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
     ${step.notes ? notesHTML(step.notes) : ""}
@@ -558,14 +561,14 @@ function renderPractice(step) {
     </div>
     <div id="rec-status" class="rec-status"></div>
     <p class="hint">נקליט אתכם מנגנים ונבדוק את הצליל</p>
-  `;
+  `);
   document.getElementById("breath-circle").addEventListener("click", beginRecording);
   setupTask("practice", step);
 }
 
 // שלב שיר / רצף: האזנה, נגינה יחד עם הדגשה איטית, והקלטה
 function renderSong(step) {
-  content.innerHTML = `
+  content.innerHTML = card("task", `
     <h2 class="step-title">${richText(step.title)}</h2>
     ${step.text ? `<p class="step-text">${richText(step.text)}</p>` : ""}
     <div id="song-notes">${notesHTML(step.notes)}</div>
@@ -575,7 +578,7 @@ function renderSong(step) {
     </div>
     <div id="rec-status" class="rec-status"></div>
     <p class="hint">כשאתם מוכנים, לחצו על "הקליטו" ונגנו. כל צליל נכון יסומן בירוק.</p>
-  `;
+  `);
   const box = document.getElementById("song-notes");
   const bind = (btnId, opts) => {
     const btn = document.getElementById(btnId);
