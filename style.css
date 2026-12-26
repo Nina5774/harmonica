@@ -812,3 +812,13 @@ button:focus-visible {
   font-size: 17px;
   line-height: 1.6;
 }
+
+/* כרטיס עם מילה (נשיפה/שאיפה) במקום חץ */
+.note-word {
+  font-size: 13px;
+  margin-top: 3px;
+}
+
+.note:has(.note-word) {
+  min-width: 58px;
+}

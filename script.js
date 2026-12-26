@@ -17,10 +17,20 @@ function getLesson(id) {
   return LESSONS.find((l) => l.id === id);
 }
 
+// מספר השיעור לפי מקומו ברשימה
+function lessonNum(lesson) {
+  return LESSONS.indexOf(lesson) + 1;
+}
+
 // ===== שמירת התקדמות =====
+// בגרסאות קודמות השיעורים נשמרו לפי מספר; ממירים למזהים הקבועים
+const OLD_LESSON_IDS = [null, "intro", "single-note", "reading", "moving", "breathing", "scale",
+  "yonatan", "ode-to-joy", "twinkle", "upper-holes", "happy-birthday"];
+
 function getCompleted() {
   try {
-    return JSON.parse(localStorage.getItem("completedLessons")) || [];
+    const saved = JSON.parse(localStorage.getItem("completedLessons")) || [];
+    return saved.map((id) => (typeof id === "number" ? OLD_LESSON_IDS[id] : id));
   } catch (e) {
     return [];
   }
@@ -56,15 +66,15 @@ function renderPath() {
     return `
       <div class="lesson-node" style="--x:${offsets[i % offsets.length]}px">
         ${isNext ? '<div class="start-bubble">השיעור הבא</div>' : ""}
-        <button class="lesson-btn ${cls}" data-id="${l.id}" aria-label="שיעור ${l.id}: ${l.title}">
-          ${isDone && !isNext ? "✓" : l.id}
+        <button class="lesson-btn ${cls}" data-id="${l.id}" aria-label="שיעור ${i + 1}: ${l.title}">
+          ${isDone && !isNext ? "✓" : i + 1}
         </button>
-        <span class="lesson-caption"><b>שיעור ${l.id}</b><br>${l.title}</span>
+        <span class="lesson-caption"><b>שיעור ${i + 1}</b><br>${l.title}</span>
       </div>`;
   }).join("");
 
   path.querySelectorAll(".lesson-btn").forEach((b) => {
-    b.addEventListener("click", () => startLesson(Number(b.dataset.id)));
+    b.addEventListener("click", () => startLesson(b.dataset.id));
   });
 
   const doneCount = LESSONS.filter((l) => done.includes(l.id)).length;
@@ -73,7 +83,7 @@ function renderPath() {
 
   const mainBtn = document.getElementById("main-lesson-btn");
   if (next) {
-    mainBtn.textContent = `${doneCount ? "המשך" : "התחילו"}: שיעור ${next.id} – ${next.title}`;
+    mainBtn.textContent = `${doneCount ? "המשך" : "התחילו"}: שיעור ${lessonNum(next)} – ${next.title}`;
     mainBtn.onclick = () => startLesson(next.id);
   } else {
     mainBtn.textContent = "סיימתם את כל השיעורים! 🎉 חזרה לשיעור 1";
@@ -167,14 +177,17 @@ function parseNotes(str) {
   });
 }
 
-function noteChip(note, beats = 1, index = null) {
+// words = true: כותבים "נשיפה"/"שאיפה" במקום חץ (לשיעורים שלפני לימוד התווים)
+function noteChip(note, beats = 1, index = null, words = false) {
   const hole = note.slice(0, -1);
   const blow = note.endsWith("+");
   const idx = index === null ? "" : ` data-idx="${index}"`;
   const width = beats > 1 ? ` style="--beats:${beats}"` : "";
   return `<span class="note ${blow ? "blow" : "draw"}${beats > 1 ? " long" : ""}"${idx}${width}
     title="${blow ? "נשיפה" : "שאיפה"} בחור ${hole}">
-    <span class="note-hole">${hole}</span><span class="note-arrow">${blow ? "↑" : "↓"}</span>
+    <span class="note-hole">${hole}</span>${words
+      ? `<span class="note-word">${blow ? "נשיפה" : "שאיפה"}</span>`
+      : `<span class="note-arrow">${blow ? "↑" : "↓"}</span>`}
   </span>`;
 }
 
@@ -186,7 +199,7 @@ function richText(text) {
 }
 
 // רצף תווים; תמיד משמאל לימין, כמו החורים במפוחית
-function notesHTML(str, clickable = true) {
+function notesHTML(str, clickable = true, words = false) {
   const items = parseNotes(str);
   let idx = 0;
   let line = "";
@@ -196,7 +209,7 @@ function notesHTML(str, clickable = true) {
       lines.push(line);
       line = "";
     } else {
-      line += noteChip(it.note, it.beats, idx++);
+      line += noteChip(it.note, it.beats, idx++, words);
     }
   });
   lines.push(line);
@@ -362,7 +375,7 @@ function renderInfo(step) {
   content.innerHTML = card("info", `
     <h2 class="step-title">${richText(step.title)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
-    ${step.notes ? notesHTML(step.notes) : ""}
+    ${step.notes ? notesHTML(step.notes, true, step.words) : ""}
     <p class="step-text">${richText(step.text)}</p>
     ${step.sounds ? soundButtons(step.sounds) : ""}
   `);
@@ -551,7 +564,7 @@ function renderPractice(step) {
   content.innerHTML = card("task", `
     <h2 class="step-title">${richText(step.title)}</h2>
     ${step.harmonica ? harmonicaSVG(step.harmonica) : ""}
-    ${step.notes ? notesHTML(step.notes) : ""}
+    ${step.notes ? notesHTML(step.notes, true, step.words) : ""}
     <p class="step-text">${richText(step.text)}</p>
     <div class="breath-area">
       <button class="breath-circle ${step.breath}" id="breath-circle">
@@ -571,7 +584,7 @@ function renderSong(step) {
   content.innerHTML = card("task", `
     <h2 class="step-title">${richText(step.title)}</h2>
     ${step.text ? `<p class="step-text">${richText(step.text)}</p>` : ""}
-    <div id="song-notes">${notesHTML(step.notes)}</div>
+    <div id="song-notes">${notesHTML(step.notes, true, step.words)}</div>
     <div class="sound-row">
       <button class="sound-btn play-btn" id="listen-btn">🔊 האזינו</button>
       <button class="sound-btn play-btn alt" id="along-btn">🐢 נגנו איתי לאט</button>
@@ -611,7 +624,7 @@ function setAction(text, enabled, handler) {
 function finishLesson() {
   markCompleted(state.id);
   const lesson = getLesson(state.id);
-  document.getElementById("complete-title").textContent = `סיימתם את שיעור ${lesson.id}: ${lesson.title}`;
+  document.getElementById("complete-title").textContent = `סיימתם את שיעור ${lessonNum(lesson)}: ${lesson.title}`;
   document.getElementById("complete-text").innerHTML = richText(lesson.complete);
 
   const idx = LESSONS.indexOf(lesson);
@@ -619,7 +632,7 @@ function finishLesson() {
   const nextBtn = document.getElementById("next-lesson-btn");
   if (following) {
     nextBtn.classList.remove("hidden");
-    nextBtn.textContent = `לשיעור ${following.id} ←`;
+    nextBtn.textContent = `לשיעור ${lessonNum(following)} ←`;
     nextBtn.onclick = () => startLesson(following.id);
   } else {
     nextBtn.classList.add("hidden");
