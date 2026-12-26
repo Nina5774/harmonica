@@ -188,7 +188,8 @@ function scoreChord(loud, expected, duration, holdTip) {
   });
 
   const correct = Math.min(1, good / loud.length / 0.85);
-  const score = Math.round(100 * (0.35 * duration + 0.65 * correct));
+  // האורך כופל את הציון: חצי מהזמן = בערך חצי מהציון, גם אם הצליל נקי
+  const score = Math.round(100 * duration * (0.3 + 0.7 * correct));
   if (score > PASS_SCORE) return { score, tip: "מצוין! צליל ארוך ויציב, מהחורים הנכונים." };
 
   const tips = [];
@@ -215,8 +216,9 @@ function scorePractice(frames, step) {
   const loud = frames.filter((f) => f.rms > LOUD_RMS);
   if (loud.length < total * 0.1) return { score: 0, tip: NO_SOUND_TIP };
 
-  // כמה מהזמן שמענו צליל (75% מהזמן = מלא, בגלל ההתחלה והסוף)
-  const duration = Math.min(1, loud.length / (total * 0.75));
+  // כמה מהזמן שמענו צליל (80% מהזמן = מלא, כי לוקח רגע להתחיל).
+  // הציון = אורך × דיוק: צליל נקי שהוחזק רק חצי מהזמן מקבל בערך חצי מהנקודות.
+  const duration = Math.min(1, loud.length / (total * 0.8));
   const holdTip = "החזיקו את הצליל לאורך כל הזמן, עד שהעיגול מתמלא.";
   const target = practiceTarget(step);
 
@@ -231,7 +233,8 @@ function scorePractice(frames, step) {
   const good = loud.filter((f) => f.freq &&
     (Math.abs(cents(f.freq, tf)) < 60 || Math.abs(cents(f.freq, tf * 2)) < 60)).length;
   const pitch = Math.min(1, good / loud.length / 0.85);
-  const score = Math.round(100 * (0.35 * duration + 0.65 * pitch));
+  // האורך כופל את הציון: חצי מהזמן = בערך חצי מהציון, גם אם הצליל נקי
+  const score = Math.round(100 * duration * (0.3 + 0.7 * pitch));
   if (score > PASS_SCORE) return { score, tip: "מצוין! הצליל נקי ויציב." };
 
   // הנחיה: מה שמענו במקום הצליל הנכון?
