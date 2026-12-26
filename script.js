@@ -680,8 +680,15 @@ function searchSong() {
     return;
   }
   const found = findSongs(query);
-  if (found.length === 1 || (found.length && normalizeName(query).length > 2 &&
-      found[0].aliases.some((a) => normalizeName(a) === normalizeName(query)))) {
+  const q = normalizeName(query);
+  const exact = found.filter((x) => x.aliases.some((a) => normalizeName(a) === q));
+  if (isNotPlayable(query) && !found.length) {
+    showSongResults(`<p class="song-msg">את השיר הזה עוד אי אפשר ללמוד כאן: יש בו צלילים שאין במפוחית בדו בלי טכניקה מתקדמת שנקראת "כיפוף".<br>
+      אפשר לבחור שיר אחר:</p>${SONGS.map(songButton).join("")}`);
+    return;
+  }
+  if (found.length === 1 || exact.length === 1) {
+    if (exact.length === 1) found[0] = exact[0];
     songPanel.classList.remove("open");
     startLesson(buildSongLesson(found[0]));
   } else if (found.length) {
