@@ -266,7 +266,7 @@ function scorePractice(frames, step) {
 // כל צליל בשיר הוא קבוצה נפרדת. גם צליל שחוזר על עצמו (למשל 4 4 4) נספר כמה פעמים,
 // ולכן צריך "לנגן מחדש" כל פעם (הפסקה קטנה או ירידה בעוצמה), ולא להחזיק צליל אחד ארוך.
 function songGroups(notesStr) {
-  return parseNotes(notesStr).filter((it) => !it.br).map((it, idx) => ({ note: it.note, idxs: [idx] }));
+  return parseNotes(notesStr).filter((it) => !it.br).map((it, idx) => ({ note: it.note, beats: it.beats, idxs: [idx] }));
 }
 
 // איזה חור כנראה נשמע. זיהוי הגובה טועה לפעמים ושומע צליל גבוה באוקטבה
@@ -300,6 +300,8 @@ function createSongTracker(groups) {
   return {
     pointer: 0,
     events: [],
+    durs: [], // כמה דגימות נשמע כל צליל שנספר (לבדיקת האורך)
+    cur: null, // מספר הצליל שנשמע עכשיו ברשימה, או null
     run: { label: null, count: 0, emitted: false },
     heardSomething: false,
     fresh: true, // הצליל הבא הוא התחלה חדשה (אחרי שקט או ירידה בעוצמה)
@@ -315,6 +317,7 @@ function createSongTracker(groups) {
         // שקט: הצליל הבא יהיה חדש
         this.fresh = true;
         this.dipMin = null;
+        this.cur = null;
         this.run = { label: null, count: 0, emitted: false };
         return { label: null, advanced: false };
       }
@@ -327,6 +330,7 @@ function createSongTracker(groups) {
           if (f.rms > this.dipMin * RISE) {
             this.fresh = true;
             this.dipMin = null;
+            this.cur = null;
             this.run = { label: null, count: 0, emitted: false };
           }
         }
@@ -335,6 +339,13 @@ function createSongTracker(groups) {
       const run = this.run;
       if (label && run.label && samePitch(label, run.label)) run.count++;
       else if (!(run.emitted && !label)) this.run = { label, count: 1, emitted: false };
+
+      // הצליל הנוכחי ממשיך להישמע? (גם דגימה בלי גובה ברור נחשבת, אם יש צליל)
+      if (this.cur !== null) {
+        const curNote = this.events[this.cur];
+        if (!label || samePitch(label, curNote)) this.durs[this.cur]++;
+        else if (this.run.count >= STABLE) this.cur = null; // עבר לצליל אחר
+      }
 
       let advanced = false;
       const r = this.run;
@@ -346,6 +357,8 @@ function createSongTracker(groups) {
           this.peak = f.rms;
           this.dipMin = null;
           this.events.push(r.label);
+          this.durs.push(STABLE);
+          this.cur = this.events.length - 1;
           const g = groups[this.pointer];
           if (g && samePitch(g.note, r.label)) {
             this.pointer++;
@@ -358,42 +371,77 @@ function createSongTracker(groups) {
   };
 }
 
-// מרחק עריכה, כשמותר לנגן משהו נוסף לפני ההתחלה ואחרי הסוף
-function alignDistance(expected, heard) {
+// השוואה בין הרצף הנכון למה שנוגן (מרחק עריכה), כשמותר לנגן משהו נוסף לפני ההתחלה ואחרי הסוף.
+// מחזיר את מספר הטעויות, ואילו צלילים שנוגנו התאימו לאילו צלילים בשיר.
+function alignNotes(expected, heard) {
   const n = expected.length, m = heard.length;
-  let prev = new Array(m + 1).fill(0);
+  const D = [new Array(m + 1).fill(0)];
   for (let i = 1; i <= n; i++) {
-    const cur = [i];
+    D.push([i]);
     for (let j = 1; j <= m; j++) {
-      const sub = prev[j - 1] + (samePitch(expected[i - 1], heard[j - 1]) ? 0 : 1);
-      cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, sub));
+      const sub = D[i - 1][j - 1] + (samePitch(expected[i - 1], heard[j - 1]) ? 0 : 1);
+      D[i].push(Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, sub));
     }
-    prev = cur;
   }
-  return Math.min(...prev);
+  let j = D[n].indexOf(Math.min(...D[n]));
+  const dist = D[n][j];
+  const pairs = []; // [מספר צליל בשיר, מספר צליל שנוגן]
+  let i = n;
+  while (i > 0 && j > 0) {
+    const same = samePitch(expected[i - 1], heard[j - 1]);
+    if (D[i][j] === D[i - 1][j - 1] + (same ? 0 : 1)) {
+      if (same) pairs.push([i - 1, j - 1]);
+      i--; j--;
+    } else if (D[i][j] === D[i - 1][j] + 1) i--;
+    else j--;
+  }
+  return { dist, pairs: pairs.reverse() };
 }
 
-function scoreSong(tracker, groups) {
+function median(arr) {
+  const a = [...arr].sort((x, y) => x - y);
+  return a.length ? a[Math.floor(a.length / 2)] : 0;
+}
+
+// צלילים ארוכים (2 פעימות ומעלה) שהוחזקו קצר מדי.
+// האורך נמדד ביחס לצלילים הקצרים באותה נגינה, כי אפשר לנגן מהר או לאט.
+function shortLongNotes(tracker, groups, pairs, bpm) {
+  const durOf = (k) => tracker.durs[k] * FRAME_MS / 1000;
+  const shorts = pairs.filter(([gi]) => groups[gi].beats <= 1).map(([, k]) => durOf(k));
+  const beat = shorts.length >= 2 ? median(shorts) : 60 / bpm;
+  return pairs
+    .filter(([gi, k]) => groups[gi].beats >= 2 && durOf(k) < groups[gi].beats * beat * 0.6)
+    .map(([gi]) => gi);
+}
+
+function scoreSong(tracker, groups, bpm = 100) {
   if (!tracker.heardSomething || !tracker.events.length) {
     return { score: 0, tip: NO_SOUND_TIP, missed: 0 };
   }
   const g = groups.length;
   // הציון לפי השוואה של כל מה שנוגן לרצף הנכון: צלילים חסרים, שגויים או מיותרים מורידים נקודות
-  // (מה שנוגן לפני ההתחלה הנכונה או אחרי הסוף לא נחשב)
-  const aligned = 1 - alignDistance(groups.map((x) => x.note), tracker.events) / g;
-  const score = Math.max(0, Math.round(100 * aligned));
-  if (score > PASS_SCORE) return { score, tip: "יפה מאוד! ניגנתם את הצלילים בסדר הנכון.", missed: null };
-
+  // (מה שנוגן לפני ההתחלה הנכונה או אחרי הסוף לא נחשב).
+  // צליל ארוך שהוחזק קצר מדי מוריד נקודות כמו צליל שגוי.
+  const { dist, pairs } = alignNotes(groups.map((x) => x.note), tracker.events);
+  const tooShort = shortLongNotes(tracker, groups, pairs, bpm);
+  const score = Math.max(0, Math.round(100 * (1 - (dist + tooShort.length) / g)));
+  const shortTip = "הצליל הארוך (הכרטיס הארוך, מסומן באדום) היה קצר מדי. החזיקו אותו כמה שהכרטיס ארוך: בצליל של 2 פעימות, ספרו בראש \"אחת, שתיים\".";
+  if (score > PASS_SCORE) {
+    return { score, tip: tooShort.length ? shortTip : "יפה מאוד! ניגנתם את הצלילים בסדר הנכון.", missed: null, tooShort };
+  }
   if (tracker.pointer >= g) {
     return {
       score,
-      tip: "הגעתם עד הסוף, אבל בדרך נשמעו צלילים שגויים או מיותרים.<br>נסו שוב לאט יותר, וודאו שהשפתיים על חור אחד בכל פעם.",
+      tip: dist === 0 && tooShort.length ? shortTip
+        : "הגעתם עד הסוף, אבל בדרך נשמעו צלילים שגויים או מיותרים.<br>נסו שוב לאט יותר, וודאו שהשפתיים על חור אחד בכל פעם." +
+          (tooShort.length ? "<br>" + shortTip : ""),
       missed: null,
+      tooShort,
     };
   }
   const missed = tracker.pointer;
   const tip =
     `הגעתם עד הצליל ה-${missed + 1} מתוך ${g}. הצליל שהיה צריך לבוא הוא [[${groups[missed].note}]].<br>` +
     "נסו שוב לאט יותר. אפשר קודם להאזין, או לנגן יחד עם \"נגנו איתי לאט\".";
-  return { score, tip, missed };
+  return { score, tip, missed, tooShort };
 }

@@ -513,7 +513,15 @@ function startCapture(task) {
       recStatus("🔴 " + heardHTML(f, label));
       if (advanced) {
         task.groups[task.tracker.pointer - 1].idxs.forEach((i) => chips[i] && chips[i].classList.add("hit"));
-        if (task.tracker.pointer === task.groups.length) later(() => finishRecording(task), 500);
+        if (task.tracker.pointer === task.groups.length) {
+          // הגענו לצליל האחרון: מחכים שיסתיים, כדי לבדוק גם את האורך שלו
+          task.waitingEnd = true;
+          const last = task.groups[task.groups.length - 1];
+          later(() => finishRecording(task), (last.beats * slowBeat + 1.5) * 1000);
+        }
+      } else if (task.waitingEnd && task.tracker.cur === null) {
+        task.waitingEnd = false;
+        later(() => finishRecording(task), 200);
       }
     });
   }
@@ -535,7 +543,12 @@ function finishRecording(task) {
     circle.querySelector(".breath-label").innerHTML = "🎙️<br><small>לחצו להקלטה חדשה</small>";
     result = scorePractice(task.frames, task.step);
   } else {
-    result = scoreSong(task.tracker, task.groups);
+    result = scoreSong(task.tracker, task.groups, task.step.bpm || 100);
+    const chipEls = content.querySelectorAll("#song-notes .note");
+    (result.tooShort || []).forEach((gi) => {
+      const el = chipEls[task.groups[gi].idxs[0]];
+      if (el) { el.classList.remove("hit"); el.classList.add("miss"); }
+    });
     if (result.missed !== null) {
       const chip = content.querySelectorAll("#song-notes .note")[task.groups[result.missed].idxs[0]];
       if (chip) chip.classList.add("miss");
